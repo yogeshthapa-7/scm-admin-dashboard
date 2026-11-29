@@ -46,11 +46,13 @@ export async function fetchDevices(params: FetchDevicesParams = {}): Promise<Fet
     sortColumn: '',
     sortDirection: '',
   };
-  if (params.purchaseMasterId != null) requestBody.purchaseMasterId = params.purchaseMasterId;
-  if (params.deviceStatusId != null) requestBody.deviceStatusId = params.deviceStatusId;
+
+  const url = params.purchaseMasterId != null
+    ? `${API_URL}?purchaseMasterId=${encodeURIComponent(String(params.purchaseMasterId))}`
+    : API_URL;
 
   const res = await api.post(
-    API_URL,
+    url,
     requestBody,
     { signal: params.signal },
   );

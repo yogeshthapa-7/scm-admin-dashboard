@@ -153,7 +153,10 @@ useEffect(() => {
   };
   document.head.appendChild(script);
 
-  return;
+  return () => {
+    document.getElementById('recaptcha-v3-script')?.remove();
+    document.querySelector('.grecaptcha-badge')?.remove();
+  };
 }, []);
 
   return (
