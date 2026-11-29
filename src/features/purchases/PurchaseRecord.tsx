@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+﻿import { useState, useMemo, useEffect } from 'react';
 import {
   Tag,
   Button,
@@ -127,11 +127,12 @@ export const PurchaseRecord = () => {
   const [deviceModels, setDeviceModels] = useState<DeviceModelItem[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchCompanyInfo({ length: 1 }), fetchDeviceModels({ length: 1000 })])
+    Promise.all([fetchCompanyInfo({ length: 1 }), fetchDeviceModels({ length: 999 })])
       .then(([companyResult, modelResult]) => {
         if (cancelled) return;
         const companyItem = companyResult.items[0];
@@ -246,13 +247,15 @@ export const PurchaseRecord = () => {
     setLoading(true);
     fetchPurchases({
       search,
+      status: statusFilter === 'all' ? undefined : statusFilter,
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
-      start: 0,
-      length: 100000,
+      start: (page - 1) * pageSize,
+      length: pageSize,
     }).then((result) => {
       if (!cancelled) {
         setPurchases(result.items);
+        setTotal(result.total);
         setLoading(false);
       }
     }).catch(() => {
@@ -276,25 +279,6 @@ export const PurchaseRecord = () => {
     [purchases, deviceModels],
   );
 
-  const filteredPurchases = useMemo(() => {
-    return enrichedPurchases.filter((purchase) => {
-      if (purchase.status === 0) return false;
-      const matchesSearch =
-        purchase.refNo.toLowerCase().includes(search.toLowerCase()) ||
-        purchase.deviceModel.toLowerCase().includes(search.toLowerCase()) ||
-        purchase.make.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || String(purchase.status) === statusFilter;
-      const transactionDate = purchase.trnDate.slice(0, 10);
-      const matchesDate = (!fromDate || transactionDate >= fromDate) && (!toDate || transactionDate <= toDate);
-      return matchesSearch && matchesStatus && matchesDate;
-    });
-  }, [enrichedPurchases, search, statusFilter, fromDate, toDate]);
-
-  const paginatedPurchases = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return filteredPurchases.slice(start, start + pageSize);
-  }, [filteredPurchases, page, pageSize]);
-
   const counts = {
     total: enrichedPurchases.filter((p) => p.status !== 0 && p.status !== 4).length,
     draft: enrichedPurchases.filter((p) => p.status === 2).length,
@@ -315,26 +299,6 @@ export const PurchaseRecord = () => {
     const allPurchases = allPurchasesResult.items;
     const startingNumber = Number(values.startingNumber) > 0 ? Number(values.startingNumber) : getNextSnStart(snPrefix, allPurchases, editingPurchase?.id ?? null);
     const snStart = startingNumber;
-
-    const newSerials = Array.from({ length: totalItem }, (_, index) =>
-      generateSerialNumber(snPrefix, snPadding, snStart + index)
-    );
-    const taken = new Set<string>();
-    allPurchases.forEach((p) => {
-      if (p.status === 0 || p.status === 4) return;
-      if (editingPurchase && p.id === editingPurchase.id) return;
-      const pStart = Number(p.startingNumber) > 0 ? Number(p.startingNumber) : (p.snStart ?? 1);
-      for (let i = 0; i < p.totalItem; i += 1) {
-        taken.add(generateSerialNumber(p.snPrefix, p.snPadding, pStart + i));
-      }
-    });
-    const conflict = newSerials.find((serial) => taken.has(serial));
-    if (conflict) {
-      const nextAvailable = getNextSnStart(snPrefix, allPurchases, editingPurchase?.id ?? null);
-      const errorMsg = `Serial number ${conflict} already exists. Next available starting number for "${snPrefix}" is ${nextAvailable}.`;
-      message.error(errorMsg);
-      throw new Error(errorMsg);
-    }
 
     const payload: Purchase = {
       id: editingPurchase?.id ?? 0,
@@ -361,6 +325,7 @@ export const PurchaseRecord = () => {
       setEditingPurchase(null);
       const refreshed = await fetchPurchases({ search, status: statusFilter === 'all' ? undefined : statusFilter, start: (page - 1) * pageSize, length: pageSize });
       setPurchases(refreshed.items);
+      setTotal(refreshed.total);
     } catch (error: any) {
       message.error(error?.message || 'Failed to save purchase');
     }
@@ -375,12 +340,14 @@ export const PurchaseRecord = () => {
   const refreshPurchases = async () => {
     const refreshed = await fetchPurchases({
       search,
+      status: statusFilter === 'all' ? undefined : statusFilter,
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
-      start: 0,
-      length: 100000,
+      start: (page - 1) * pageSize,
+      length: pageSize,
     });
     setPurchases(refreshed.items);
+    setTotal(refreshed.total);
     const updated = refreshed.items.find((item) => item.id === viewingPurchase?.id) ?? null;
     const selectedUpdated = refreshed.items.find((item) => item.id === selectedPurchase?.id) ?? null;
     setViewingPurchase(updated);
@@ -713,7 +680,7 @@ export const PurchaseRecord = () => {
             ),
           },
         ]}
-        dataSource={paginatedPurchases}
+        dataSource={enrichedPurchases}
         rowKey="id"
         pagination={false}
         loading={loading}
@@ -721,7 +688,7 @@ export const PurchaseRecord = () => {
         serverPagination={{
           current: page,
           pageSize: pageSize,
-          total: filteredPurchases.length,
+          total: total,
           onChange: (newPage, newPageSize) => {
             setPage(newPage);
             setPageSize(newPageSize);

@@ -21,12 +21,13 @@ export const DeviceModel = () => {
   const [pageSize, setPageSize] = useState(12);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
 
-  const loadData = useCallback(async (targetPage: number, size: number) => {
+  const loadData = useCallback(async (targetPage: number, size: number, query: string) => {
     try {
       setLoading(true);
       const start = (targetPage - 1) * size;
-      const res = await fetchDeviceModels({ start, length: size });
+      const res = await fetchDeviceModels({ start, length: size, search: query });
       setModels(res.items);
       setTotal(res.total);
     } catch {
@@ -37,7 +38,8 @@ export const DeviceModel = () => {
   }, []);
 
   useEffect(() => {
-    loadData(page, pageSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void loadData(page, pageSize, search);
   }, [loadData, page, pageSize]);
 
   const handleSaveModel = async (values: Record<string, unknown>) => {
@@ -54,7 +56,7 @@ export const DeviceModel = () => {
       message.success(editingModel ? 'Model updated successfully' : 'Model created successfully');
       setDrawerOpen(false);
       setEditingModel(null);
-      loadData(page, pageSize);
+      loadData(page, pageSize, search);
     } catch (error: any) {
       message.error(error?.message || 'Failed to save model');
       throw error;
@@ -78,17 +80,11 @@ export const DeviceModel = () => {
       message.success('Device model deleted successfully');
       setDeleteTargetId(null);
       setDeleteConfirmOpen(false);
-      loadData(page, pageSize);
+      loadData(page, pageSize, search);
     } else {
       message.error(res.message || 'Failed to delete device model');
     }
   };
-
-  const [search, setSearch] = useState('');
-
-  const filteredModels = models.filter((item) =>
-    !search.trim() || item.name.toLowerCase().includes(search.trim().toLowerCase())
-  );
 
   const columns = [
     {
@@ -169,7 +165,7 @@ export const DeviceModel = () => {
         sectionTitle="Device Model Records"
         className="company-table"
         columns={columns}
-        dataSource={filteredModels}
+        dataSource={models}
         rowKey="id"
         emptyDescription="No device models found. Click Add Model to create one."
         pagination={false}

@@ -65,7 +65,7 @@ export const DeviceInfo = () => {
   }, [loadDevices, page, pageSize, purchaseFilter, statusFilter]);
 
   useEffect(() => {
-    Promise.all([fetchPurchases({ length: 100000 }), fetchDeviceStatus({ length: 100000 })])
+    Promise.all([fetchPurchases({ length: 999 }), fetchDeviceStatus({ length: 999 })])
       .then(([purchaseResult, statusResult]) => {
         setPurchases(purchaseResult.items.map((item) => ({ id: item.id, refNo: item.refNo })));
         setStatuses(statusResult.items.map((item) => ({ id: item.id, statusName: item.statusName })));

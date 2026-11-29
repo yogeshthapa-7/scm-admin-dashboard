@@ -71,7 +71,7 @@ export const Sidebar = ({ open, onClose, collapsed }: SidebarProps) => {
     const logo = isCollapsed ? collapsedLogo : expandedLogo;
     return (
       <div className="sidebar-content">
-        <div style={{ paddingTop: 0, paddingBottom: 8, padding:20, textAlign: 'center' }}>
+        <div style={{ paddingTop: 0, paddingBottom: 8, padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <img src={logo} alt={code} className={isCollapsed ? 'sidebar-logo sidebar-logo-collapsed' : 'sidebar-logo'} />
           {!isCollapsed && slogan && <div className="sidebar-slogan">{slogan}</div>}
         </div>

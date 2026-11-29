@@ -98,7 +98,7 @@ export async function saveDeviceStatus(
     orderKey,
   };
 
-  const existing = await fetchDeviceStatus({ length: 100000 });
+    const existing = await fetchDeviceStatus({ length: 9999 });
   const duplicate = existing.items.find(
     (item) =>
       String(item.code).trim().toLowerCase() === String(body.code).trim().toLowerCase() &&

@@ -225,8 +225,8 @@ h4, .ant-typography h4 {
 }
 
 .sidebar-logo {
-  height: 80px;
-  width: 270px;
+  height: 40px;
+  width: 140px;
   max-width: 100%;
   object-fit: contain;
   transition: width 0.28s cubic-bezier(0.2, 0, 0, 1), height 0.28s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s ease;

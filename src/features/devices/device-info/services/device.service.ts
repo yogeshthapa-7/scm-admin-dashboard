@@ -38,15 +38,16 @@ function failed(payload: any): boolean {
 }
 
 export async function fetchDevices(params: FetchDevicesParams = {}): Promise<FetchDevicesResult> {
-  const hasClientFilter = params.purchaseMasterId != null || params.deviceStatusId != null;
   const requestBody = {
     draw: 1,
-    start: hasClientFilter ? 0 : (params.start ?? 0),
-    length: hasClientFilter ? 100000 : (params.length ?? 12),
+    start: params.start ?? 0,
+    length: params.length ?? 12,
     searchValue: params.serialNo ?? '',
     sortColumn: '',
     sortDirection: '',
   };
+  if (params.purchaseMasterId != null) requestBody.purchaseMasterId = params.purchaseMasterId;
+  if (params.deviceStatusId != null) requestBody.deviceStatusId = params.deviceStatusId;
 
   const res = await api.post(
     API_URL,
@@ -54,27 +55,11 @@ export async function fetchDevices(params: FetchDevicesParams = {}): Promise<Fet
     { signal: params.signal },
   );
   const data = res.data?.data ?? res.data?.items ?? res.data?.result ?? res.data?.records ?? res.data;
-  const allItems = extractItems(data);
-
-  if (hasClientFilter) {
-    const filtered = allItems.filter((item) => (
-      (params.purchaseMasterId == null || String(item.purchaseMasterId) === String(params.purchaseMasterId))
-      && (params.deviceStatusId == null || String(item.deviceStatusId) === String(params.deviceStatusId))
-      && (!params.serialNo || item.serialNo?.toLowerCase().includes(params.serialNo.toLowerCase()))
-    ));
-    const start = params.start ?? 0;
-    const length = params.length ?? (filtered.length || 12);
-    return {
-      items: filtered.slice(start, start + length),
-      total: filtered.length,
-      filtered: filtered.length,
-    };
-  }
-
+  const items = extractItems(data);
   return {
-    items: allItems,
-    total: res.data?.recordsTotal ?? res.data?.total ?? res.data?.totalCount ?? allItems.length,
-    filtered: res.data?.recordsFiltered ?? res.data?.filtered ?? res.data?.total ?? allItems.length,
+    items,
+    total: res.data?.recordsTotal ?? res.data?.total ?? res.data?.totalCount ?? items.length,
+    filtered: res.data?.recordsFiltered ?? res.data?.filtered ?? res.data?.total ?? items.length,
   };
 }
 

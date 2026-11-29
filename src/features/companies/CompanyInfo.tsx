@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Form, Input, Modal, Space, message } from 'antd';
-import { Plus, RefreshCcw } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { AppDrawer, AppTable, PageHeaderCard, PageToolbarCard } from '@/shared/components/common';
 import { deleteCompanyInfo, fetchCompanyInfo, saveCompanyInfo } from './services/company-info.service';
@@ -19,18 +19,17 @@ export const CompanyInfo = () => {
   const [companies, setCompanies] = useState<CompanyInfoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
-  const [emailDraft, setEmailDraft] = useState('');
-  const [contactDraft, setContactDraft] = useState('');
-  const [addressDraft, setAddressDraft] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
+  const [total, setTotal] = useState(0);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (targetPage: number, size: number, query: string) => {
     try {
       setLoading(true);
-      const res = await fetchCompanyInfo({ start: 0, length: 100000 });
+      const start = (targetPage - 1) * size;
+      const res = await fetchCompanyInfo({ start, length: size, search: query });
       setCompanies(res.items);
+      setTotal(res.total);
     } catch {
       message.error('Failed to load company info');
     } finally {
@@ -39,8 +38,9 @@ export const CompanyInfo = () => {
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void loadData(page, pageSize, search);
+  }, [loadData, page, pageSize, search]);
 
   const handleSaveCompany = async (values: Record<string, unknown>) => {
     const payload: CompanyInfoItem = {
@@ -62,7 +62,7 @@ export const CompanyInfo = () => {
       message.success(res.message || (editingCompany ? 'Company profile updated' : 'Company profile created'));
       setDrawerOpen(false);
       setEditingCompany(null);
-      await loadData();
+      await loadData(page, pageSize, search);
     } catch (error: any) {
       message.error(error?.response?.data?.message || error?.message || 'Failed to save company profile');
       throw error;
@@ -86,35 +86,11 @@ export const CompanyInfo = () => {
       message.success('Company profile deleted');
       setDeleteTargetId(null);
       setDeleteConfirmOpen(false);
-      loadData();
+      loadData(page, pageSize, search);
     } else {
       message.error(res.message || 'Failed to delete company profile');
     }
   };
-
-  const visibleCompanies = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const emailQ = emailDraft.trim().toLowerCase();
-    const contactQ = contactDraft.trim().toLowerCase();
-    const addressQ = addressDraft.trim().toLowerCase();
-    return companies.filter((company) => {
-      const matchesName = !query || String(company.fullName ?? '').toLowerCase().includes(query);
-      const matchesEmail = !emailQ || String(company.email ?? '').toLowerCase().includes(emailQ);
-      const matchesContact = !contactQ || String(company.contactNo ?? '').toLowerCase().includes(contactQ);
-      const matchesAddress = !addressQ || String(company.address ?? '').toLowerCase().includes(addressQ);
-      return matchesName && matchesEmail && matchesContact && matchesAddress;
-    });
-  }, [companies, search, emailDraft, contactDraft, addressDraft]);
-
-  const paginatedCompanies = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return visibleCompanies.slice(start, start + pageSize);
-  }, [page, pageSize, visibleCompanies]);
-
-  useEffect(() => {
-    const lastPage = Math.max(1, Math.ceil(visibleCompanies.length / pageSize));
-    if (page > lastPage) setPage(lastPage);
-  }, [page, pageSize, visibleCompanies.length]);
 
   const columns = [
     {
@@ -216,62 +192,16 @@ export const CompanyInfo = () => {
         }
       />
 
-      {/* Toolbar Search & Filter Card */}
+      {/* Toolbar Search Card */}
       <PageToolbarCard
         searchPlaceholder="Search company name..."
         searchValue={search}
         onSearchChange={(val) => setSearch(val)}
-        onSearch={() => setPage(1)}
-        showFilterButton={true}
-        filtersOpen={filtersOpen}
-        onToggleFilters={() => setFiltersOpen(!filtersOpen)}
-        filterContent={
-          <div className="flex flex-wrap items-end gap-3">
-            <Input
-              allowClear
-              placeholder="Filter by email"
-              value={emailDraft}
-              onChange={(e) => setEmailDraft(e.target.value)}
-              style={{ width: 200 }}
-              className="h-9"
-            />
-            <Input
-              allowClear
-              placeholder="Filter by contact"
-              value={contactDraft}
-              onChange={(e) => setContactDraft(e.target.value)}
-              style={{ width: 200 }}
-              className="h-9"
-            />
-            <Input
-              allowClear
-              placeholder="Filter by address"
-              value={addressDraft}
-              onChange={(e) => setAddressDraft(e.target.value)}
-              style={{ width: 200 }}
-              className="h-9"
-            />
-            <Button
-              type="primary"
-              onClick={() => setPage(1)}
-              className="bg-blue-600 hover:bg-blue-700 h-9 font-medium"
-            >
-              Apply Filter
-            </Button>
-            <Button
-              onClick={() => {
-                setEmailDraft('');
-                setContactDraft('');
-                setAddressDraft('');
-                setPage(1);
-              }}
-              icon={<RefreshCcw size={15} />}
-              className="h-9"
-            >
-              Reset
-            </Button>
-          </div>
-        }
+        onSearch={() => {
+          setPage(1);
+          void loadData(search);
+        }}
+        showFilterButton={false}
       />
 
       {/* Company Info table card */}
@@ -279,7 +209,7 @@ export const CompanyInfo = () => {
         sectionTitle="Company Records"
         className="company-table"
         columns={columns}
-        dataSource={paginatedCompanies}
+        dataSource={companies}
         rowKey="id"
         emptyDescription="No company profiles found. Click Add Company to create one."
         pagination={false}
@@ -288,10 +218,10 @@ export const CompanyInfo = () => {
         serverPagination={{
           current: page,
           pageSize: pageSize,
-          total: visibleCompanies.length,
-          onChange: (newPage, newPageSize) => {
-            setPage(newPage);
-            setPageSize(newPageSize);
+          total: total,
+          onChange: (nextPage, nextSize) => {
+            setPage(nextPage);
+            setPageSize(nextSize);
           },
         }}
       />

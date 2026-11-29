@@ -90,15 +90,17 @@ function responseFailed(payload: any): boolean {
 }
 
 export async function fetchPurchases(params: FetchPurchasesParams = {}): Promise<FetchPurchasesResult> {
-  const hasClientFilter = params.status != null || Boolean(params.fromDate) || Boolean(params.toDate);
   const requestBody = {
     draw: 1,
-    start: hasClientFilter ? 0 : (params.start ?? 0),
-    length: hasClientFilter ? 100000 : (params.length ?? 12),
+    start: params.start ?? 0,
+    length: params.length ?? 12,
     searchValue: params.search ?? '',
     sortColumn: '',
     sortDirection: '',
   };
+  if (params.status != null) requestBody.status = params.status;
+  if (params.fromDate != null) requestBody.fromDate = params.fromDate;
+  if (params.toDate != null) requestBody.toDate = params.toDate;
 
   const res = await api.post(
     API_URL,
@@ -106,30 +108,11 @@ export async function fetchPurchases(params: FetchPurchasesParams = {}): Promise
     { signal: params.signal },
   );
   const data = res.data?.data ?? res.data?.items ?? res.data?.result ?? res.data?.records ?? res.data;
-  const allItems = addDerivedSerialStarts(extractItems(data));
-
-  if (hasClientFilter) {
-    const status = params.status == null ? '' : String(params.status);
-    const fromDate = params.fromDate ?? '';
-    const toDate = params.toDate ?? '';
-    const filtered = allItems.filter((purchase) => {
-      const transactionDate = purchase.trnDate.slice(0, 10);
-      const matchesDate = (!fromDate || transactionDate >= fromDate) && (!toDate || transactionDate <= toDate);
-      return (!status || String(purchase.status) === status) && matchesDate;
-    });
-    const start = params.start ?? 0;
-    const length = params.length ?? (filtered.length || 12);
-    return {
-      items: filtered.slice(start, start + length),
-      total: filtered.length,
-      filtered: filtered.length,
-    };
-  }
-
+  const items = addDerivedSerialStarts(extractItems(data));
   return {
-    items: allItems,
-    total: res.data?.recordsTotal ?? res.data?.total ?? res.data?.totalCount ?? allItems.length,
-    filtered: res.data?.recordsFiltered ?? res.data?.filtered ?? res.data?.total ?? allItems.length,
+    items,
+    total: res.data?.recordsTotal ?? res.data?.total ?? res.data?.totalCount ?? items.length,
+    filtered: res.data?.recordsFiltered ?? res.data?.filtered ?? res.data?.total ?? items.length,
   };
 }
 

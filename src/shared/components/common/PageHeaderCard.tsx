@@ -73,15 +73,14 @@ export const PageToolbarCard: React.FC<PageToolbarCardProps> = ({
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
                 suffix={<Search size={17} className="text-slate-500 dark:text-slate-300" />}
-                className="h-10 rounded-lg border-slate-200 dark:border-slate-700 bg-white dark:bg-[#171d2b] dark:text-slate-100 text-sm"
+                className="!h-10 rounded-lg border-slate-200 dark:border-slate-700 bg-white dark:bg-[#171d2b] dark:text-slate-100 text-sm"
               />
               {onSearch && (
                 <Button
                   onClick={onSearch}
-                  size="small"
-                  className="h-10 px-3 rounded-lg font-medium text-sm border border-slate-300 dark:border-slate-700 text-white bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 hover:border-blue-700"
+                  className="!h-10 w-40 px-3 rounded-lg font-medium text-sm border border-slate-300 dark:border-slate-700 text-black !bg-blue-600 dark:!bg-blue-600 hover:!bg-blue-700 hover: !text-white hover:border-blue-700"
                 >
-                  <Search size={16} /> Search
+                   Search
                 </Button>
               )}
             </>
