@@ -5,6 +5,7 @@ export interface LoginPayload {
   password: string;
   // company: string;
   remember?: boolean;
+  recaptchaToken?: string;
 }
 
 export interface AuthUser {

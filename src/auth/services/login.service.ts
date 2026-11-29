@@ -82,13 +82,14 @@ export async function login(payload: LoginPayload): Promise<LoginResult> {
   const userName = (payload.userName || '').trim();
   const password = payload.password || '';
   const rememberMe = Boolean(payload.remember);
+  const recaptchaToken = payload.recaptchaToken || '';
 
   if (!userName || !password) {
     return { success: false, message: 'Please enter username and password.' };
   }
 
   try {
-    const res = await api.post(LOGIN_URL, { userName, password });
+    const res = await api.post(LOGIN_URL, { userName, password, recaptchaToken: payload.recaptchaToken });
     const ok = isSuccessResponse(res.data, res.status);
     if (!ok) {
       return { success: false, message: extractMessage(res.data, 'Invalid username or password.') };

@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, Checkbox, Form, Input, message } from "antd";
 import {
@@ -43,6 +43,8 @@ interface LoginPageProps {
 const LoginPage = ({ onLogin }: LoginPageProps) => {
   // const [mode, setMode] = useState<"login" | "register">("login");
   const [loading, setLoading] = useState(false);
+  const [captchaToken,setCaptchaToken] = useState<string>('');
+  const [captchaReady, setCaptchaReady] = useState(false);
   const [loginForm] = Form.useForm<LoginFormValues>();
   // const [registerForm] = Form.useForm<RegisterFormValues>();
   const navigate = useNavigate();
@@ -53,19 +55,38 @@ const LoginPage = ({ onLogin }: LoginPageProps) => {
 
   const isLogin = true;
 
-  const handleLogin = async (values: LoginFormValues) => {
-    try {
-      setLoading(true);
-      if (onLogin) {
-        await onLogin(values);
-        return;
-      }
+const handleLogin = async (values: LoginFormValues) => {
+  try {
+    setLoading(true);
 
-      const result = await login({
-        userName: values.userName,
-        password: values.password,
-        remember: values.remember,
-      });
+    // Get reCAPTCHA v3 token into a local variable (not state)
+    let token = '';
+    if (typeof window !== 'undefined') {
+      const grecaptcha = (window as any).grecaptcha;
+      const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+      if (grecaptcha && siteKey) {
+        try {
+          token = await grecaptcha.execute(siteKey, { action: 'login' });
+        } catch (err) {
+          console.error('reCAPTCHA execute failed:', err);
+          message.error('reCAPTCHA verification failed. Please try again.');
+          setLoading(false);
+          return;
+        }
+      }
+    }
+
+    if (onLogin) {
+      await onLogin({ ...values, recaptchaToken: token });
+      return;
+    }
+
+    const result = await login({
+      userName: values.userName,
+      password: values.password,
+      remember: values.remember,
+      recaptchaToken: token,
+    });
       if (result.success) {
         message.success(
           `Login successful! Welcome back, ${result.user?.name || result.user?.username || values.userName}.`
@@ -78,6 +99,7 @@ const LoginPage = ({ onLogin }: LoginPageProps) => {
       message.error("Unable to sign in. Please check your credentials.");
     } finally {
       setLoading(false);
+      setCaptchaToken('');
     }
   };
 
@@ -111,6 +133,32 @@ const LoginPage = ({ onLogin }: LoginPageProps) => {
   const handleForgotPassword = () => {
     message.info("Please contact your system administrator to reset your password.");
   };
+
+useEffect(() => {
+  const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+  if (!siteKey || typeof window === 'undefined') return;
+
+  const existing = document.getElementById('recaptcha-v3-script');
+  if (existing) {
+    setCaptchaReady(true);
+    return;
+  }
+
+  const script = document.createElement('script');
+  script.id = 'recaptcha-v3-script';
+  script.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
+  script.async = true;
+  script.defer = true;
+  script.onload = () => {
+    setCaptchaReady(Boolean((window as any).grecaptcha));
+  };
+  script.onerror = () => {
+    message.error('reCAPTCHA failed to load. Please refresh and try again.');
+  };
+  document.head.appendChild(script);
+
+  return;
+}, []);
 
   return (
     <div className="login-page min-h-screen w-full overflow-hidden font-['Inter','Segoe_UI',sans-serif] relative flex">

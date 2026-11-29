@@ -35,7 +35,7 @@ export const router = createBrowserRouter([
       { path: 'purchase', element: <PurchaseRecord /> },
       { path: 'device', element: <DeviceInfo /> },
       { path: 'device-status-change-record', element: <DeviceStatusChangeRecord /> },
-      { path: 'users', element: <Users /> },
+      // { path: 'users', element: <Users /> },
       { path: 'reports', element: <ReportsPage /> },
     ],
   },
