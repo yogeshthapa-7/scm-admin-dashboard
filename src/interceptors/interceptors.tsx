@@ -116,10 +116,13 @@ async function requestTokenRefresh(): Promise<string> {
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = getAccessToken();
-    if (token) {
-      config.headers = config.headers ?? ({} as any);
-      config.headers.Authorization = `Bearer ${token}`;
+    const isAuth = isAuthEndpoint(config.url);
+    if (!isAuth) {
+      const token = getAccessToken();
+      if (token) {
+        config.headers = config.headers ?? ({} as any);
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     if (CLIENT_CODE) {
       config.headers = config.headers ?? ({} as any);
