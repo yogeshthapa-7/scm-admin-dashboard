@@ -5,7 +5,6 @@ import { DeviceStatus } from '@/features/devices/device-status/DeviceStatus';
 import { DeviceModel } from '@/features/devices/device-modal/DeviceModel';
 import { DeviceInfo } from '@/features/devices/device-info/DeviceInfo';
 import { DeviceStatusChangeRecord } from '@/features/devices/device-status-change-record/DeviceStatusChangeRecord';
-import { Users } from '@/features/users/Users';
 import { PurchaseRecord } from '@/features/purchases/PurchaseRecord';
 import { CompanyInfo } from '@/features/companies/CompanyInfo';
 import { ReportsPage } from '@/features/reports/ReportsPage';

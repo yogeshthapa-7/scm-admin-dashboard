@@ -9,7 +9,6 @@ import {
   ShoppingCart,
   Cpu,
   History,
-  User,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';

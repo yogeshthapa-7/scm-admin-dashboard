@@ -17,6 +17,7 @@ interface LoginFormValues {
   userName: string;
   password: string;
   remember: boolean;
+  recaptchaToken?: string;
   // company: string;
 } 
 
@@ -43,8 +44,6 @@ interface LoginPageProps {
 const LoginPage = ({ onLogin }: LoginPageProps) => {
   // const [mode, setMode] = useState<"login" | "register">("login");
   const [loading, setLoading] = useState(false);
-  const [captchaToken,setCaptchaToken] = useState<string>('');
-  const [captchaReady, setCaptchaReady] = useState(false);
   const [loginForm] = Form.useForm<LoginFormValues>();
   // const [registerForm] = Form.useForm<RegisterFormValues>();
   const navigate = useNavigate();
@@ -99,7 +98,6 @@ const handleLogin = async (values: LoginFormValues) => {
       message.error("Unable to sign in. Please check your credentials.");
     } finally {
       setLoading(false);
-      setCaptchaToken('');
     }
   };
 
@@ -140,7 +138,6 @@ useEffect(() => {
 
   const existing = document.getElementById('recaptcha-v3-script');
   if (existing) {
-    setCaptchaReady(true);
     return;
   }
 
@@ -150,7 +147,6 @@ useEffect(() => {
   script.async = true;
   script.defer = true;
   script.onload = () => {
-    setCaptchaReady(Boolean((window as any).grecaptcha));
   };
   script.onerror = () => {
     message.error('reCAPTCHA failed to load. Please refresh and try again.');

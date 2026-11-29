@@ -4,6 +4,7 @@ import {
   getRefreshToken,
   setTokens,
   clearSession,
+  getRememberMe,
 } from '@/auth/services/auth-session';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -109,7 +110,7 @@ async function requestTokenRefresh(): Promise<string> {
     refreshToken: newRefreshToken,
     accessTokenExpiresAt,
     refreshTokenExpiresAt,
-  });
+  }, getRememberMe() ?? true);
 
   return newAccessToken;
 }

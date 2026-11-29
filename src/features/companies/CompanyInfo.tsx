@@ -199,7 +199,7 @@ export const CompanyInfo = () => {
         onSearchChange={(val) => setSearch(val)}
         onSearch={() => {
           setPage(1);
-          void loadData(search);
+          void loadData(1, pageSize, search);
         }}
         showFilterButton={false}
       />

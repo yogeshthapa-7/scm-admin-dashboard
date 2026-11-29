@@ -90,7 +90,7 @@ function responseFailed(payload: any): boolean {
 }
 
 export async function fetchPurchases(params: FetchPurchasesParams = {}): Promise<FetchPurchasesResult> {
-  const requestBody = {
+  const requestBody: Record<string, any> = {
     draw: 1,
     start: params.start ?? 0,
     length: params.length ?? 12,

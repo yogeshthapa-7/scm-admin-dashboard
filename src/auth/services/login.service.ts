@@ -82,7 +82,6 @@ export async function login(payload: LoginPayload): Promise<LoginResult> {
   const userName = (payload.userName || '').trim();
   const password = payload.password || '';
   const rememberMe = Boolean(payload.remember);
-  const recaptchaToken = payload.recaptchaToken || '';
 
   if (!userName || !password) {
     return { success: false, message: 'Please enter username and password.' };
