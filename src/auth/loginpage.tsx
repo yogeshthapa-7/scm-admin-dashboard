@@ -11,6 +11,7 @@ import {
 
 import loginBackground from "../assets/images/login_background.png";
 import { login } from "./services/login.service";
+import { saveRememberedCredentials, getRememberedCredentials } from "./services/auth-session";
 // import type { LoginPayload } from "./types/auth.types";
 
 interface LoginFormValues {
@@ -61,7 +62,8 @@ const handleLogin = async (values: LoginFormValues) => {
     // Get reCAPTCHA v3 token into a local variable (not state)
     let token = '';
     if (typeof window !== 'undefined') {
-      const grecaptcha = (window as any).grecaptcha;
+      const win = window as Window & { grecaptcha?: { execute: (key: string, opts: { action: string }) => Promise<string> } };
+      const grecaptcha = win.grecaptcha;
       const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
       if (grecaptcha && siteKey) {
         try {
@@ -87,6 +89,11 @@ const handleLogin = async (values: LoginFormValues) => {
       recaptchaToken: token,
     });
       if (result.success) {
+        if (values.remember) {
+          saveRememberedCredentials(values.userName, values.password, true);
+        } else {
+          saveRememberedCredentials("", "", false);
+        }
         message.success(
           `Login successful! Welcome back, ${result.user?.name || result.user?.username || values.userName}.`
         );
@@ -132,32 +139,40 @@ const handleLogin = async (values: LoginFormValues) => {
     message.info("Please contact your system administrator to reset your password.");
   };
 
-useEffect(() => {
-  const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-  if (!siteKey || typeof window === 'undefined') return;
+  useEffect(() => {
+    const creds = getRememberedCredentials();
+    if (creds) {
+      loginForm.setFieldsValue({
+        userName: creds.userName,
+        password: creds.password,
+        remember: true,
+      });
+    }
+  }, [loginForm]);
 
-  const existing = document.getElementById('recaptcha-v3-script');
-  if (existing) {
-    return;
-  }
+  useEffect(() => {
+    const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+    if (!siteKey || typeof window === 'undefined') return;
 
-  const script = document.createElement('script');
-  script.id = 'recaptcha-v3-script';
-  script.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
-  script.async = true;
-  script.defer = true;
-  script.onload = () => {
-  };
-  script.onerror = () => {
-    message.error('reCAPTCHA failed to load. Please refresh and try again.');
-  };
-  document.head.appendChild(script);
+    const existing = document.getElementById('recaptcha-v3-script');
+    if (existing) return;
 
-  return () => {
-    document.getElementById('recaptcha-v3-script')?.remove();
-    document.querySelector('.grecaptcha-badge')?.remove();
-  };
-}, []);
+    const script = document.createElement('script');
+    script.id = 'recaptcha-v3-script';
+    script.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => { };
+    script.onerror = () => {
+      message.error('reCAPTCHA failed to load. Please refresh and try again.');
+    };
+    document.head.appendChild(script);
+
+    return () => {
+      document.getElementById('recaptcha-v3-script')?.remove();
+      document.querySelector('.grecaptcha-badge')?.remove();
+    };
+  }, []);
 
   return (
     <div className="login-page min-h-screen w-full overflow-hidden font-['Inter','Segoe_UI',sans-serif] relative flex">

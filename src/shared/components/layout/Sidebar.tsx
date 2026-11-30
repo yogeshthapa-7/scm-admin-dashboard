@@ -11,7 +11,7 @@ import {
   History,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { getClientBranding } from '@/config/client-branding';
 
@@ -61,6 +61,8 @@ export const Sidebar = ({ open, onClose, collapsed }: SidebarProps) => {
       .find((k) => typeof k === 'string' && location.pathname.startsWith(k)) ??
     '/dashboard';
 
+  const [openKeys, setOpenKeys] = useState<string[]>([]);
+
   useEffect(() => {
     onClose();
   }, [location.pathname, onClose]);
@@ -107,6 +109,11 @@ export const Sidebar = ({ open, onClose, collapsed }: SidebarProps) => {
             mode="inline"
             inlineCollapsed={isCollapsed}
             selectedKeys={[selectedKey]}
+            openKeys={openKeys}
+            onOpenChange={(keys) => {
+              // Ensure only one submenu is open at a time
+              setOpenKeys(keys.length > 0 ? [keys[keys.length - 1]] : []);
+            }}
             items={menuItems}
             onClick={({ key }) => {
               navigate(key);

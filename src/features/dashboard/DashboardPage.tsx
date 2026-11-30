@@ -135,30 +135,35 @@ const statCards = [
     value: totalDevices,
     icon: <Monitor size={20} />,
     color: '#1677ff',
+    description: 'All devices registered across your inventory, including active, in-stock, assigned, under-repair, and retired units.',
   },
   {
     label: 'Total Purchases',
     value: dashboardStats.totalPurchases,
     icon: <ShoppingCart size={20} />,
     color: '#52c41a',
+    description: 'Count of all purchase orders recorded in the system. Tracks procurement volume over time.',
   },
   {
     label: 'Total Companies',
     value: dashboardStats.totalCompanies,
     icon: <Building2 size={20} />,
     color: '#faad14',
+    description: 'Number of client companies registered on the portal. Each company manages its own device fleet.',
   },
   {
     label: 'Total Users',
     value: dashboardStats.totalUsers,
     icon: <Users size={20} />,
     color: '#722ed1',
+    description: 'Registered admin and operator users with portal access across all roles.',
   },
   {
     label: 'Device Value',
     value: `NPR ${(reportSummary.totalDeviceValue / 10000000).toFixed(2)}Cr`,
     icon: <Package size={20} />,
     color: '#1677ff',
+    description: 'Aggregate current market value of all devices in inventory, expressed in crores of NPR.',
   },
 ];
 
@@ -314,29 +319,34 @@ export const DashboardPage = () => {
                   : '0 2px 8px rgba(0,0,0,0.06)',
               }}
             >
-              <div className="flex items-center justify-between mb-6">
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 12,
-                    background: `${card.color}18`,
-                    color: card.color,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {card.icon}
-                </div>
-                <div style={{ textAlign: 'right' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div className="flex items-center justify-between">
+                  <div
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 12,
+                      background: `${card.color}18`,
+                      color: card.color,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {card.icon}
+                  </div>
                   <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1, color: card.color }}>
                     {card.value}
                   </div>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    {card.label}
-                  </Text>
                 </div>
+                <Text type="secondary" style={{ fontSize: 12, color: 'rgba(0,0,0,0.65)' }}>
+                  {card.label}
+                </Text>
+                {card.description && (
+                  <Text type="secondary" style={{ fontSize: 11, lineHeight: 1.4, color: 'rgba(0,0,0,0.55)' }}>
+                    {card.description}
+                  </Text>
+                )}
               </div>
             </Card>
           </div>
