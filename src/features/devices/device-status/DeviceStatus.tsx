@@ -65,7 +65,22 @@ export const DeviceStatus = () => {
       setPage(nextPage);
       await loadData(nextPage, pageSize, search);
     } catch (error: any) {
-      const msg = error?.response?.data?.message || error?.response?.data?.title || error?.message || 'Failed to save device status';
+      const fieldErrors = error?.response?.data?.data;
+      let msg = '';
+      if (fieldErrors && typeof fieldErrors === 'object' && !Array.isArray(fieldErrors)) {
+        for (const key of Object.keys(fieldErrors)) {
+          const val = fieldErrors[key];
+          if (Array.isArray(val) && val.length > 0) {
+            msg = String(val[0]);
+            break;
+          }
+          if (typeof val === 'string' && val.length > 0) {
+            msg = val;
+            break;
+          }
+        }
+      }
+      msg = msg || error?.response?.data?.message || error?.response?.data?.title || error?.message || 'Failed to save device status';
       message.error(msg);
       throw error;
     }

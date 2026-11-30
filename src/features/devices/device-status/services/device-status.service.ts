@@ -39,6 +39,19 @@ function extractItems(payload: any): DeviceStatusItem[] {
 }
 
 function extractMessage(payload: any, fallback: string): string {
+  const fieldErrors = payload?.data;
+  if (fieldErrors && typeof fieldErrors === 'object' && !Array.isArray(fieldErrors)) {
+    for (const key of Object.keys(fieldErrors)) {
+      const val = fieldErrors[key];
+      if (Array.isArray(val) && val.length > 0) {
+        return String(val[0]);
+      }
+      if (typeof val === 'string' && val.length > 0) {
+        return val;
+      }
+    }
+  }
+
   return (
     payload?.message ??
     payload?.Message ??
