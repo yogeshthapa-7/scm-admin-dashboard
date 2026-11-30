@@ -53,8 +53,8 @@ export async function fetchDeviceStatusChangeRecords(
   const items = extractItems(data);
   return {
     items,
-    total: res.data?.recordsTotal ?? res.data?.total ?? res.data?.totalCount ?? items.length,
-    filtered: res.data?.recordsFiltered ?? res.data?.filtered ?? res.data?.total ?? items.length,
+    total: data?.recordsTotal ?? data?.total ?? data?.totalCount ?? res.data?.recordsTotal ?? res.data?.total ?? items.length,
+    filtered: data?.recordsFiltered ?? data?.filtered ?? data?.total ?? res.data?.recordsFiltered ?? res.data?.filtered ?? items.length,
   };
 }
 

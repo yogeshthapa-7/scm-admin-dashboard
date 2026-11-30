@@ -156,7 +156,10 @@ export const DeviceModel = () => {
         searchPlaceholder="Search model name..."
         searchValue={search}
         onSearchChange={(val) => setSearch(val)}
-        onSearch={() => setPage(1)}
+        onSearch={() => {
+          setPage(1);
+          void loadData(1, pageSize, search);
+        }}
         showFilterButton={false}
       />
 
