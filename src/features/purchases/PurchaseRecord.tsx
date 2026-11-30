@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   RefreshCw,
   Trash2,
-  Ban,
   Eye,
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
@@ -23,7 +22,6 @@ import NepaliDatePicker from '@/shared/components/common/nepaliDatePicker';
 import { PurchaseForm } from './purchaseform';
 import {
   approvePurchase,
-  deletePurchase,
   fetchPurchases,
   generatePurchaseDevices,
   rejectPurchase,
@@ -173,8 +171,7 @@ export const PurchaseRecord = () => {
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
   const [viewingPurchase, setViewingPurchase] = useState<Purchase | null>(null);
   const [selectedPurchase, setSelectedPurchase] = useState<Purchase | null>(null);
-  const [voidConfirmOpen, setVoidConfirmOpen] = useState(false);
-  const [voidTargetPurchase, setVoidTargetPurchase] = useState<Purchase | null>(null);
+  const [showVoidForm, setShowVoidForm] = useState(false);
   const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
   const [approveTargetPurchase, setApproveTargetPurchase] = useState<Purchase | null>(null);
   const [showGenerateForm, setShowGenerateForm] = useState(false);
@@ -188,6 +185,7 @@ export const PurchaseRecord = () => {
   const [generatedDevicesReloadKey, setGeneratedDevicesReloadKey] = useState(0);
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectFormReason, setRejectFormReason] = useState('');
+  const [voidFormReason, setVoidFormReason] = useState('');
   const [selectedPurchases, setSelectedPurchases] = useState<Record<string, Purchase>>({});
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
@@ -406,16 +404,16 @@ export const PurchaseRecord = () => {
     }
   };
 
-  const handleVoidPurchase = async (purchase: Purchase) => {
+  const handleVoidPurchase = async (purchase: Purchase, voidReason?: string) => {
     if (![1, 2, 3, 4].includes(purchase.status)) return;
     try {
-      const result = await voidPurchase(purchase.id);
+      const result = await voidPurchase(purchase.id, voidReason);
       if (!result.success) throw new Error(result.message || 'Failed to void purchase');
       setPurchases((prev) => prev.map((item) =>
         item.id === purchase.id ? { ...item, status: 0 } : item
       ));
-      setVoidConfirmOpen(false);
-      setVoidTargetPurchase(null);
+      setShowVoidForm(false);
+      setVoidFormReason('');
       if (viewingPurchase?.id === purchase.id) setViewingPurchase(null);
       if (selectedPurchase?.id === purchase.id) setSelectedPurchase(null);
       message.success('Purchase voided successfully');
@@ -439,27 +437,28 @@ export const PurchaseRecord = () => {
       }, {});
       setSelectedPurchases(nextSelected);
     },
-    getCheckboxProps: (record: Purchase) => ({ disabled: record.status === 0 || bulkActionLoading }),
+    getCheckboxProps: (record: Purchase) => ({ disabled: record.status !== 2 || bulkActionLoading }),
   };
 
-  const handleBulkDeleteConfirmed = async () => {
-    const ids = selectedPurchaseList.map((p) => p.id);
+  const handleBulkVoidConfirmed = async () => {
+    const toVoid = selectedPurchaseList.filter((p) => p.status === 2);
+    const ids = toVoid.map((p) => p.id);
     setBulkActionLoading(true);
     try {
       for (const id of ids) {
-        const result = await deletePurchase(id);
+        const result = await voidPurchase(id);
         if (!result.success) {
-          message.error(result.message || `Failed to delete purchase ${id}`);
+          message.error(result.message || `Failed to void purchase ${id}`);
         }
       }
       if (ids.length > 0) {
-        message.success(`Deleted ${ids.length} purchase${ids.length === 1 ? '' : 's'}`);
+        message.success(`Voided ${ids.length} purchase${ids.length === 1 ? '' : 's'}`);
       }
       setBulkDeleteOpen(false);
       setSelectedPurchases({});
       await refreshPurchases();
     } catch (error: any) {
-      message.error(error?.message || 'Failed to delete selected purchases');
+      message.error(error?.message || 'Failed to void selected purchases');
     } finally {
       setBulkActionLoading(false);
     }
@@ -755,19 +754,6 @@ export const PurchaseRecord = () => {
                       <Edit size={17} />
                     </button>
                   )}
-
-                  {/* Void button for all non-void statuses */}
-                  <button
-                    type="button"
-                    title="Void purchase"
-                    onClick={() => {
-                      setVoidTargetPurchase(record);
-                      setVoidConfirmOpen(true);
-                    }}
-                    className="text-red-500 hover:text-red-700 dark:hover:text-red-400 transition-colors cursor-pointer"
-                  >
-                    <Ban size={17} />
-                  </button>
                 </div>
               );
             },
@@ -788,7 +774,7 @@ export const PurchaseRecord = () => {
               disabled={bulkActionLoading}
               onClick={() => setBulkDeleteOpen(true)}
             >
-              Delete Selected
+              Void Selected
             </Button>
             <Button
               size="small"
@@ -896,6 +882,24 @@ export const PurchaseRecord = () => {
                       }}
                     >
                       Reject
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setShowVoidForm(true);
+                      }}
+                      style={{
+                        height: 32,
+                        borderRadius: 6,
+                        border: '1.5px solid #f5222d',
+                        background: '#f5222d',
+                        color: '#fff',
+                        fontWeight: 600,
+                        fontSize: 14,
+                        padding: '0 16px',
+                        boxShadow: '0 4px 8px rgba(245,34,45,0.2)',
+                      }}
+                    >
+                      Void
                     </Button>
                   </>
                 )}
@@ -1023,6 +1027,52 @@ export const PurchaseRecord = () => {
               </div>
             )}
 
+            {showVoidForm && viewingPurchase && (
+              <div className="rounded-xl border border-red-200 bg-white p-4">
+                <h3 className="mb-4 font-semibold text-red-700">Void Purchase</h3>
+                <div>
+                  <div className="sm:col-span-2">
+                    <p className="mb-1 text-xs font-medium text-gray-600">Void Reason</p>
+                    <Input.TextArea
+                      rows={3}
+                      value={voidFormReason}
+                      onChange={(e) => setVoidFormReason(e.target.value)}
+                      placeholder="Enter void reason"
+                      className="rounded-[8px] border-[1.5px] border-gray-300"
+                    />
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button
+                    onClick={() => setShowVoidForm(false)}
+                    style={{ height: 36, borderRadius: 8, border: '1.5px solid #e5e7eb', background: '#fff', color: '#4b5563', fontWeight: 500 }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      if (!voidFormReason.trim()) {
+                        return;
+                      }
+                      handleVoidPurchase(viewingPurchase, voidFormReason.trim());
+                    }}
+                    disabled={!voidFormReason.trim()}
+                    style={{
+                      height: 36,
+                      borderRadius: 8,
+                      border: '1.5px solid #f5222d',
+                      background: !voidFormReason.trim() ? '#fca5a5' : '#f5222d',
+                      color: '#fff',
+                      fontWeight: 600,
+                      boxShadow: '0 4px 8px rgba(245,34,45,0.2)',
+                    }}
+                  >
+                    Confirm Void
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {showGenerateForm && viewingPurchase.status === 1 && (() => {
               const snStart = viewingPurchase.snStart ?? 1;
               const totalItem = Number(viewingPurchase.totalItem || 0);
@@ -1098,8 +1148,8 @@ export const PurchaseRecord = () => {
                           </span>
                         )}
                       </div>
-                    </div>
-                  )}
+              </div>
+            )}
 
                   <p className="text-sm text-slate-600 dark:text-slate-300">
                     Confirming will create these devices and mark this purchase as <strong>Generated</strong>.
@@ -1255,53 +1305,24 @@ export const PurchaseRecord = () => {
         </Modal>
       )}
 
-      {/* Void confirmation modal */}
-      {voidConfirmOpen && voidTargetPurchase && (
-        <Modal
-          open
-          title={`Void Purchase ${voidTargetPurchase.refNo}?`}
-          onCancel={() => setVoidConfirmOpen(false)}
-          width={500}
-          zIndex={1100}
-          footer={[
-            <Button
-              key="cancel"
-              onClick={() => setVoidConfirmOpen(false)}
-              style={{ height: 38, borderRadius: 8, border: '1.5px solid #e5e7eb', background: '#fff', color: '#4b5563', fontWeight: 500 }}
-            >
-              Cancel
-            </Button>,
-            <Button
-              key="confirm"
-              onClick={() => handleVoidPurchase(voidTargetPurchase)}
-              style={{ height: 38, borderRadius: 8, border: '1.5px solid #f5222d', background: '#f5222d', color: '#fff', fontWeight: 600, boxShadow: '0 4px 8px rgba(245,34,45,0.2)' }}
-            >
-              Confirm Void
-            </Button>,
-          ]}
-        >
-          Are you sure you want to void purchase {voidTargetPurchase.refNo}? This cannot be undone.
-        </Modal>
-      )}
-
-      {/* Bulk delete confirmation modal */}
+      {/* Bulk void confirmation modal */}
       {bulkDeleteOpen && (
         <Modal
           open
-          title={`Delete ${selectedPurchaseCount} selected purchase${selectedPurchaseCount === 1 ? '' : 's'}?`}
+          title={`Void ${selectedPurchaseCount} selected purchase${selectedPurchaseCount === 1 ? '' : 's'}?`}
           onCancel={() => setBulkDeleteOpen(false)}
           width={500}
           zIndex={1100}
           confirmLoading={bulkActionLoading}
-          okText="Delete Selected"
+          okText="Void Selected"
           okButtonProps={{ danger: true }}
-          onOk={handleBulkDeleteConfirmed}
+          onOk={handleBulkVoidConfirmed}
           cancelButtonProps={{ disabled: bulkActionLoading }}
           closable={!bulkActionLoading}
           maskClosable={!bulkActionLoading}
         >
           <p className="text-sm text-slate-600">
-            This will permanently delete {selectedPurchaseCount} selected purchase{selectedPurchaseCount === 1 ? '' : 's'}.
+            This will void {selectedPurchaseCount} selected draft purchase{selectedPurchaseCount === 1 ? '' : 's'}.
           </p>
         </Modal>
       )}

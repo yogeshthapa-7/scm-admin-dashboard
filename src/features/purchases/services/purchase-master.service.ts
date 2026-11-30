@@ -154,8 +154,10 @@ export async function deletePurchase(id: number | string): Promise<{ success: bo
   return { success: true, message: extractMessage(data, 'Purchase deleted successfully'), data };
 }
 
-export async function voidPurchase(id: number | string): Promise<{ success: boolean; message?: string; data?: unknown }> {
-  const res = await api.post(VOID_URL(id), {});
+export async function voidPurchase(id: number | string, voidReason?: string): Promise<{ success: boolean; message?: string; data?: unknown }> {
+  const user = getAuthUser();
+  const voidBy = String(user?.id ?? user?.username ?? user?.name ?? '').trim();
+  const res = await api.post(VOID_URL(id), { voidReason, voidBy });
   const data = res.data;
   if (responseFailed(data)) return { success: false, message: extractMessage(data, 'Failed to void purchase'), data };
   return { success: true, message: extractMessage(data, 'Purchase voided successfully'), data };
