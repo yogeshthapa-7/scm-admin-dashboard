@@ -274,7 +274,7 @@ export const DeviceInfo = () => {
       key: 'deviceStatusId',
       width: 140,
       render: (id: number | string, record: DeviceItem) => {
-        const statusText = record.statusName || statuses.find((item) => String(item.id) === String(id))?.statusName || String(id);
+        const statusText = record.statusName || statuses.find((item) => String(item.id) === String(id))?.statusName || 'Unknown';
         return <StatusBadge status={statusText} />;
       },
     },
@@ -518,7 +518,9 @@ export const DeviceInfo = () => {
         initialValues={
           editing
             ? {
-                deviceStatusId: String(editing.deviceStatusId ?? ''),
+                ...(statuses.some((s) => String(s.id) === String(editing.deviceStatusId))
+                  ? { deviceStatusId: String(editing.deviceStatusId) }
+                  : {}),
                 narration: '',
               }
             : undefined
@@ -540,9 +542,6 @@ export const DeviceInfo = () => {
             optionFilterProp="label"
             options={(() => {
               const opts = statuses.map((item) => ({ label: item.statusName, value: String(item.id) }));
-              if (editing?.deviceStatusId != null && editing.deviceStatusId !== '' && !opts.some((o) => o.value === String(editing.deviceStatusId))) {
-                opts.unshift({ label: editing.statusName || `Status ${editing.deviceStatusId}`, value: String(editing.deviceStatusId) });
-              }
               return opts;
             })()}
             placeholder="Select target status"

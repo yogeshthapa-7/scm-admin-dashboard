@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect } from 'react';
+﻿import { useState, useMemo, useEffect, type Key } from 'react';
 import {
   Tag,
   Button,
@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   RefreshCw,
   Trash2,
+  Ban,
   Eye,
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
@@ -22,11 +23,12 @@ import NepaliDatePicker from '@/shared/components/common/nepaliDatePicker';
 import { PurchaseForm } from './purchaseform';
 import {
   approvePurchase,
+  deletePurchase,
   fetchPurchases,
   generatePurchaseDevices,
   rejectPurchase,
   savePurchase,
-  deletePurchase,
+  voidPurchase,
 } from './services/purchase-master.service';
 import { fetchCompanyInfo } from '../companies/services/company-info.service';
 import { fetchDeviceModels } from '../devices/device-modal/services/device-model.service';
@@ -77,7 +79,7 @@ interface DeviceModelItem {
 }
 
 const STATUS_LABELS: Record<PurchaseStatus, string> = {
-  0: 'Deleted',
+  0: 'Void',
   1: 'Approved',
   2: 'Draft',
   3: 'Generated',
@@ -171,8 +173,8 @@ export const PurchaseRecord = () => {
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
   const [viewingPurchase, setViewingPurchase] = useState<Purchase | null>(null);
   const [selectedPurchase, setSelectedPurchase] = useState<Purchase | null>(null);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [deleteTargetPurchase, setDeleteTargetPurchase] = useState<Purchase | null>(null);
+  const [voidConfirmOpen, setVoidConfirmOpen] = useState(false);
+  const [voidTargetPurchase, setVoidTargetPurchase] = useState<Purchase | null>(null);
   const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
   const [approveTargetPurchase, setApproveTargetPurchase] = useState<Purchase | null>(null);
   const [showGenerateForm, setShowGenerateForm] = useState(false);
@@ -186,6 +188,9 @@ export const PurchaseRecord = () => {
   const [generatedDevicesReloadKey, setGeneratedDevicesReloadKey] = useState(0);
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectFormReason, setRejectFormReason] = useState('');
+  const [selectedPurchases, setSelectedPurchases] = useState<Record<string, Purchase>>({});
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkActionLoading, setBulkActionLoading] = useState(false);
 
   const currentGeneratedDeviceResult = formOpen
     && viewingPurchase !== null
@@ -204,6 +209,9 @@ export const PurchaseRecord = () => {
   const generatedPurchaseId = viewingPurchase?.id;
   const generatedPurchaseStatus = viewingPurchase?.status;
   const generatedPurchaseTotal = viewingPurchase?.totalItem;
+
+  const selectedPurchaseList = Object.values(selectedPurchases);
+  const selectedPurchaseCount = selectedPurchaseList.length;
 
   useEffect(() => {
     if (!formOpen || generatedPurchaseId == null || generatedPurchaseStatus !== 3) return;
@@ -348,10 +356,33 @@ export const PurchaseRecord = () => {
     });
     setPurchases(refreshed.items);
     setTotal(refreshed.total);
-    const updated = refreshed.items.find((item) => item.id === viewingPurchase?.id) ?? null;
-    const selectedUpdated = refreshed.items.find((item) => item.id === selectedPurchase?.id) ?? null;
-    setViewingPurchase(updated);
-    setSelectedPurchase(selectedUpdated);
+    // Only clear viewingPurchase if it's explicitly found on this page; otherwise keep current value
+    const updated = refreshed.items.find((item) => item.id === viewingPurchase?.id);
+    if (updated) {
+      const matchingModel = deviceModels.find(
+        (model) => String(model.id) === String(updated.deviceModelId),
+      );
+      const apiModelIsId = /^\d+$/.test(String(updated.deviceModel));
+      setViewingPurchase({
+        ...updated,
+        deviceModel:
+          matchingModel?.name ||
+          (!apiModelIsId ? String(updated.deviceModel) : String(updated.deviceModelId)),
+      });
+    }
+    const selectedUpdated = refreshed.items.find((item) => item.id === selectedPurchase?.id);
+    if (selectedUpdated) {
+      const matchingModel = deviceModels.find(
+        (model) => String(model.id) === String(selectedUpdated.deviceModelId),
+      );
+      const apiModelIsId = /^\d+$/.test(String(selectedUpdated.deviceModel));
+      setSelectedPurchase({
+        ...selectedUpdated,
+        deviceModel:
+          matchingModel?.name ||
+          (!apiModelIsId ? String(selectedUpdated.deviceModel) : String(selectedUpdated.deviceModelId)),
+      });
+    }
   };
 
   const confirmGenerateDevices = async (purchase: Purchase) => {
@@ -361,7 +392,12 @@ export const PurchaseRecord = () => {
       const result = await generatePurchaseDevices(purchase.id);
       if (!result.success) throw new Error(result.message || 'Failed to generate devices');
       message.success(result.message || 'Devices generated successfully');
+      // Update locally so UI reflects immediately without relying on filtered fetch
+      setPurchases((prev) => prev.map((p) => (p.id === purchase.id ? { ...p, status: 3 } : p)));
+      setViewingPurchase((prev) => (prev ? { ...prev, status: 3 } : null));
       await refreshPurchases();
+      // Re-apply in case refreshPurchases overwrote viewingPurchase due to status filter
+      setViewingPurchase((prev) => (prev ? { ...prev, status: 3 } : null));
       setShowGenerateForm(false);
     } catch (error: any) {
       message.error(error?.response?.data?.message || error?.message || 'Failed to generate devices');
@@ -370,18 +406,62 @@ export const PurchaseRecord = () => {
     }
   };
 
-  const handleDeletePurchase = async (purchase: Purchase) => {
+  const handleVoidPurchase = async (purchase: Purchase) => {
     if (![1, 2, 3, 4].includes(purchase.status)) return;
     try {
-      const result = await deletePurchase(purchase.id);
-      if (!result.success) throw new Error(result.message || 'Failed to delete purchase');
-      setPurchases((prev) => prev.filter((item) => item.id !== purchase.id));
-      setDeleteConfirmOpen(false);
-      setDeleteTargetPurchase(null);
+      const result = await voidPurchase(purchase.id);
+      if (!result.success) throw new Error(result.message || 'Failed to void purchase');
+      setPurchases((prev) => prev.map((item) =>
+        item.id === purchase.id ? { ...item, status: 0 } : item
+      ));
+      setVoidConfirmOpen(false);
+      setVoidTargetPurchase(null);
       if (viewingPurchase?.id === purchase.id) setViewingPurchase(null);
       if (selectedPurchase?.id === purchase.id) setSelectedPurchase(null);
+      message.success('Purchase voided successfully');
     } catch (error: any) {
-      message.error(error?.message || 'Failed to delete purchase');
+      message.error(error?.message || 'Failed to void purchase');
+    }
+  };
+
+  const rowSelection = {
+    selectedRowKeys: selectedPurchaseList.map((purchase) => purchase.id),
+    preserveSelectedRowKeys: true,
+    onChange: (selectedRowKeys: Key[], selectedRows: Purchase[]) => {
+      const availablePurchases = new Map<string, Purchase>();
+      [...Object.values(selectedPurchases), ...selectedRows].forEach((purchase) => {
+        availablePurchases.set(String(purchase.id), purchase);
+      });
+      const nextSelected = selectedRowKeys.reduce<Record<string, Purchase>>((selection, key) => {
+        const purchase = availablePurchases.get(String(key));
+        if (purchase) selection[String(key)] = purchase;
+        return selection;
+      }, {});
+      setSelectedPurchases(nextSelected);
+    },
+    getCheckboxProps: (record: Purchase) => ({ disabled: record.status === 0 || bulkActionLoading }),
+  };
+
+  const handleBulkDeleteConfirmed = async () => {
+    const ids = selectedPurchaseList.map((p) => p.id);
+    setBulkActionLoading(true);
+    try {
+      for (const id of ids) {
+        const result = await deletePurchase(id);
+        if (!result.success) {
+          message.error(result.message || `Failed to delete purchase ${id}`);
+        }
+      }
+      if (ids.length > 0) {
+        message.success(`Deleted ${ids.length} purchase${ids.length === 1 ? '' : 's'}`);
+      }
+      setBulkDeleteOpen(false);
+      setSelectedPurchases({});
+      await refreshPurchases();
+    } catch (error: any) {
+      message.error(error?.message || 'Failed to delete selected purchases');
+    } finally {
+      setBulkActionLoading(false);
     }
   };
 
@@ -392,7 +472,12 @@ export const PurchaseRecord = () => {
       if (!result.success) throw new Error(result.message || 'Failed to approve purchase');
       setApproveConfirmOpen(false);
       setApproveTargetPurchase(null);
+      // Update locally so UI reflects immediately without relying on filtered fetch
+      setPurchases((prev) => prev.map((p) => (p.id === purchase.id ? { ...p, status: 1 } : p)));
+      setViewingPurchase((prev) => (prev ? { ...prev, status: 1 } : null));
       await refreshPurchases();
+      // Re-apply in case refreshPurchases overwrote viewingPurchase due to status filter
+      setViewingPurchase((prev) => (prev ? { ...prev, status: 1 } : null));
       message.success('Purchase approved successfully.');
     } catch (error: any) {
       message.error(error?.response?.data?.message || error?.message || 'Failed to approve purchase');
@@ -407,7 +492,12 @@ export const PurchaseRecord = () => {
       message.success(result.message || 'Purchase rejected successfully');
       setShowRejectForm(false);
       setRejectFormReason('');
+      // Update locally so UI reflects immediately without relying on filtered fetch
+      setPurchases((prev) => prev.map((p) => (p.id === purchase.id ? { ...p, status: 4 } : p)));
+      setViewingPurchase((prev) => (prev ? { ...prev, status: 4 } : null));
       await refreshPurchases();
+      // Re-apply in case refreshPurchases overwrote viewingPurchase due to status filter
+      setViewingPurchase((prev) => (prev ? { ...prev, status: 4 } : null));
     } catch (error: any) {
       message.error(error?.response?.data?.message || error?.message || 'Failed to reject purchase');
     }
@@ -638,48 +728,77 @@ export const PurchaseRecord = () => {
             width: 120,
             align: 'center' as const,
             fixed: 'right' as const,
-            render: (_: any, record: Purchase) => (
-              <div className="flex items-center justify-center gap-3">
-                <button
-                  type="button"
-                  title="View purchase"
-                  onClick={() => {
-                    setViewingPurchase(record);
-                    setFormOpen(true);
-                  }}
-                  className="text-gray-700 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                >
-                  <Eye size={17} />
-                </button>
-
-                {record.status === 2 && (
+            render: (_: any, record: Purchase) => {
+              // No actions for voided purchases only
+              if (record.status === 0) return null;
+              return (
+                <div className="flex items-center justify-center gap-3">
                   <button
                     type="button"
-                    title="Edit purchase"
-                    onClick={() => handleEditPurchase(record)}
-                    className="text-blue-600 hover:text-blue-700 dark:text-blue-400 transition-colors cursor-pointer"
-                  >
-                    <Edit size={17} />
-                  </button>
-                )}
-
-                {[1, 2, 3, 4].includes(record.status) && (
-                  <button
-                    type="button"
-                    title="Delete purchase"
+                    title="View purchase"
                     onClick={() => {
-                      setDeleteTargetPurchase(record);
-                      setDeleteConfirmOpen(true);
+                      setViewingPurchase(record);
+                      setFormOpen(true);
+                    }}
+                    className="text-gray-700 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                  >
+                    <Eye size={17} />
+                  </button>
+
+                  {record.status === 2 && (
+                    <button
+                      type="button"
+                      title="Edit purchase"
+                      onClick={() => handleEditPurchase(record)}
+                      className="text-blue-600 hover:text-blue-700 dark:text-blue-400 transition-colors cursor-pointer"
+                    >
+                      <Edit size={17} />
+                    </button>
+                  )}
+
+                  {/* Void button for all non-void statuses */}
+                  <button
+                    type="button"
+                    title="Void purchase"
+                    onClick={() => {
+                      setVoidTargetPurchase(record);
+                      setVoidConfirmOpen(true);
                     }}
                     className="text-red-500 hover:text-red-700 dark:hover:text-red-400 transition-colors cursor-pointer"
                   >
-                    <Trash2 size={17} />
+                    <Ban size={17} />
                   </button>
-                )}
-              </div>
-            ),
+                </div>
+              );
+            },
           },
         ]}
+        rowSelection={rowSelection}
+        extraHeader={selectedPurchaseCount > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {selectedPurchaseCount} selected
+            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Selection stays active across pages
+            </span>
+            <Button
+              danger
+              size="small"
+              disabled={bulkActionLoading}
+              onClick={() => setBulkDeleteOpen(true)}
+            >
+              Delete Selected
+            </Button>
+            <Button
+              size="small"
+              disabled={bulkActionLoading}
+              onClick={() => setSelectedPurchases({})}
+            >
+              Clear Selection
+            </Button>
+          </div>
+        ) : null}
         dataSource={enrichedPurchases}
         rowKey="id"
         pagination={false}
@@ -1056,7 +1175,7 @@ export const PurchaseRecord = () => {
                       rowKey="id"
                       loading={generatedDevicesLoading}
                       dataSource={[...generatedDevices].sort((a, b) => a.serialNo.localeCompare(b.serialNo, undefined, { numeric: true, sensitivity: 'base' }))}
-                      pagination={{ pageSize: 8, hideOnSinglePage: true, showSizeChanger: false }}
+                      pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
                       scroll={{ x: 520, y: 320 }}
                       locale={{ emptyText: 'No device records were returned for this purchase.' }}
                       columns={[
@@ -1136,32 +1255,54 @@ export const PurchaseRecord = () => {
         </Modal>
       )}
 
-      {/* Delete confirmation modal */}
-      {deleteConfirmOpen && deleteTargetPurchase && (
+      {/* Void confirmation modal */}
+      {voidConfirmOpen && voidTargetPurchase && (
         <Modal
           open
-          title={`Delete Purchase ${deleteTargetPurchase.refNo}?`}
-          onCancel={() => setDeleteConfirmOpen(false)}
+          title={`Void Purchase ${voidTargetPurchase.refNo}?`}
+          onCancel={() => setVoidConfirmOpen(false)}
           width={500}
           zIndex={1100}
           footer={[
             <Button
               key="cancel"
-              onClick={() => setDeleteConfirmOpen(false)}
+              onClick={() => setVoidConfirmOpen(false)}
               style={{ height: 38, borderRadius: 8, border: '1.5px solid #e5e7eb', background: '#fff', color: '#4b5563', fontWeight: 500 }}
             >
               Cancel
             </Button>,
             <Button
               key="confirm"
-              onClick={() => handleDeletePurchase(deleteTargetPurchase)}
+              onClick={() => handleVoidPurchase(voidTargetPurchase)}
               style={{ height: 38, borderRadius: 8, border: '1.5px solid #f5222d', background: '#f5222d', color: '#fff', fontWeight: 600, boxShadow: '0 4px 8px rgba(245,34,45,0.2)' }}
             >
-              Confirm Delete
+              Confirm Void
             </Button>,
           ]}
         >
-          Are you sure you want to delete purchase {deleteTargetPurchase.refNo}? This cannot be undone.
+          Are you sure you want to void purchase {voidTargetPurchase.refNo}? This cannot be undone.
+        </Modal>
+      )}
+
+      {/* Bulk delete confirmation modal */}
+      {bulkDeleteOpen && (
+        <Modal
+          open
+          title={`Delete ${selectedPurchaseCount} selected purchase${selectedPurchaseCount === 1 ? '' : 's'}?`}
+          onCancel={() => setBulkDeleteOpen(false)}
+          width={500}
+          zIndex={1100}
+          confirmLoading={bulkActionLoading}
+          okText="Delete Selected"
+          okButtonProps={{ danger: true }}
+          onOk={handleBulkDeleteConfirmed}
+          cancelButtonProps={{ disabled: bulkActionLoading }}
+          closable={!bulkActionLoading}
+          maskClosable={!bulkActionLoading}
+        >
+          <p className="text-sm text-slate-600">
+            This will permanently delete {selectedPurchaseCount} selected purchase{selectedPurchaseCount === 1 ? '' : 's'}.
+          </p>
         </Modal>
       )}
       </div>

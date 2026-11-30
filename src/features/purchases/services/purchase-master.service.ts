@@ -21,6 +21,7 @@ export const UPDATE_URL = `${API_BASE_URL}${RESOURCE_PATH}/UpdatePurchase`;
 export const DELETE_URL = `${API_BASE_URL}${RESOURCE_PATH}/DeletePurchase`;
 export const APPROVE_URL = (id: number | string) => `${API_BASE_URL}${RESOURCE_PATH}/${id}/approve`;
 export const REJECT_URL = (id: number | string) => `${API_BASE_URL}${RESOURCE_PATH}/${id}/reject`;
+export const VOID_URL = (id: number | string) => `${API_BASE_URL}${RESOURCE_PATH}/${id}/void`;
 export const GENERATE_DEVICES_URL = (id: number | string) => `${API_BASE_URL}${RESOURCE_PATH}/${id}/generatedevices`;
 
 function toItem(raw: any): Purchase {
@@ -153,6 +154,13 @@ export async function deletePurchase(id: number | string): Promise<{ success: bo
   return { success: true, message: extractMessage(data, 'Purchase deleted successfully'), data };
 }
 
+export async function voidPurchase(id: number | string): Promise<{ success: boolean; message?: string; data?: unknown }> {
+  const res = await api.post(VOID_URL(id), {});
+  const data = res.data;
+  if (responseFailed(data)) return { success: false, message: extractMessage(data, 'Failed to void purchase'), data };
+  return { success: true, message: extractMessage(data, 'Purchase voided successfully'), data };
+}
+
 export async function approvePurchase(id: number | string): Promise<{ success: boolean; message?: string; data?: unknown }> {
   const res = await api.post(APPROVE_URL(id), {});
   const data = res.data;
@@ -185,6 +193,7 @@ export const purchaseMasterService = {
   serverSearch: (body: PurchaseServerSearchRequest, signal?: AbortSignal) => api.post<ApiListResponse<Purchase>>(API_URL, body, { signal }),
   save: savePurchase,
   delete: deletePurchase,
+  void: voidPurchase,
   getById: (id: number | string) => api.get(`${GET_BY_ID_URL}/${id}`),
   selectList: () => api.post(API_URL, {}),
   fetchPurchases,
