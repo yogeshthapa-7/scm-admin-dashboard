@@ -9,6 +9,7 @@ import { PurchaseRecord } from '@/features/purchases/PurchaseRecord';
 import { CompanyInfo } from '@/features/companies/CompanyInfo';
 import { ReportsPage } from '@/features/reports/ReportsPage';
 import LoginPage from "@/auth/loginpage";
+import { ProfilePage } from '@/features/profile/ProfilePage';
 import { ProtectedRoute } from './ProtectedRoute';
 
 export const router = createBrowserRouter([
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
       { path: 'device-status-change-record', element: <DeviceStatusChangeRecord /> },
       // { path: 'users', element: <Users /> },
       { path: 'reports', element: <ReportsPage /> },
+      { path: 'profile', element: <ProfilePage /> },
     ],
   },
   {

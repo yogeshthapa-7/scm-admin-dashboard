@@ -1,5 +1,5 @@
 import { Layout, Avatar, Dropdown, Space, Typography, ConfigProvider, Button } from 'antd';
-import { ChevronDown, LogOut, Settings, User, Menu as MenuIcon } from 'lucide-react';
+import { ChevronDown, LogOut, User, Menu as MenuIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/shared/components/common/ThemeToggle';
 import { useTheme } from '@/context/ThemeContext';
@@ -61,8 +61,8 @@ export const Navbar = ({ onMenuClick }: { onMenuClick: () => void }) => {
           <Dropdown
             menu={{
               items: [
-                { key: 'profile', icon: <User size={16} />, label: 'Profile' },
-                { key: 'settings', icon: <Settings size={16} />, label: 'Settings' },
+                { key: 'profile', icon: <User size={16} />, label: 'Profile', onClick: () => navigate('/profile') },
+                // { key: 'settings', icon: <Settings size={16} />, label: 'Settings' },
                 { type: 'divider' },
                 {
                   key: 'logout',

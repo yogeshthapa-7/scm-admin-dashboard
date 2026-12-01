@@ -725,34 +725,38 @@ export const PurchaseRecord = () => {
             dataIndex: 'actions',
             key: 'actions',
             width: 120,
-            align: 'center' as const,
+            align: 'left' as const,
             fixed: 'right' as const,
             render: (_: any, record: Purchase) => {
-              // No actions for voided purchases only
               if (record.status === 0) return null;
               return (
-                <div className="flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    title="View purchase"
+                <div className="flex items-center justify-start gap-2">
+                  <Button
+                    size="small"
+                    className="text-white"
+                    style={{ backgroundColor: '#6b7280', borderColor: '#6b7280', color: '#fff' }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#4b5563')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#6b7280')}
+                    icon={<Eye size={17} />}
                     onClick={() => {
                       setViewingPurchase(record);
                       setFormOpen(true);
                     }}
-                    className="text-gray-700 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400 transition-colors cursor-pointer"
                   >
-                    <Eye size={17} />
-                  </button>
-
+                    View
+                  </Button>
                   {record.status === 2 && (
-                    <button
-                      type="button"
-                      title="Edit purchase"
+                    <Button
+                      size="small"
+                      className="text-white border-0"
+                      style={{ backgroundColor: '#2563eb', borderColor: '#2563eb', color: '#fff' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#0f4ea7ff')}
+  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#2563eb')}
+                      icon={<Edit size={17} />}
                       onClick={() => handleEditPurchase(record)}
-                      className="text-blue-600 hover:text-blue-700 dark:text-blue-400 transition-colors cursor-pointer"
                     >
-                      <Edit size={17} />
-                    </button>
+                      Edit
+                    </Button>
                   )}
                 </div>
               );
@@ -867,6 +871,7 @@ export const PurchaseRecord = () => {
                       onClick={() => {
                         setRejectFormReason('');
                         setShowRejectForm((v) => !v);
+                        setShowVoidForm(false);
                       }}
                       icon={<Trash2 size={14} />}
                       style={{
@@ -886,6 +891,7 @@ export const PurchaseRecord = () => {
                     <Button
                       onClick={() => {
                         setShowVoidForm(true);
+                        setShowRejectForm(false);
                       }}
                       style={{
                         height: 32,
@@ -982,17 +988,17 @@ export const PurchaseRecord = () => {
             )}
 
             {showRejectForm && (viewingPurchase.status === 1 || viewingPurchase.status === 2) && (
-              <div className="rounded-xl border border-red-200 bg-white p-4">
-                <h3 className="mb-4 font-semibold text-red-700">Reject Purchase</h3>
+              <div className="rounded-xl border border-red-200 bg-white p-4 dark:border-red-900 dark:bg-slate-900">
+                <h3 className="mb-4 font-semibold text-red-700 dark:text-red-400">Reject Purchase</h3>
                 <div>
                   <div className="sm:col-span-2">
-                    <p className="mb-1 text-xs font-medium text-gray-600">Rejected Reason</p>
+                    <p className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-300">Rejected Reason</p>
                     <Input.TextArea
                       rows={3}
                       value={rejectFormReason}
                       onChange={(e) => setRejectFormReason(e.target.value)}
                       placeholder="Enter rejection reason"
-                      className="rounded-[8px] border-[1.5px] border-gray-300"
+                      className="rounded-[8px] border-[1.5px] border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -1028,17 +1034,17 @@ export const PurchaseRecord = () => {
             )}
 
             {showVoidForm && viewingPurchase && (
-              <div className="rounded-xl border border-red-200 bg-white p-4">
-                <h3 className="mb-4 font-semibold text-red-700">Void Purchase</h3>
+              <div className="rounded-xl border border-red-200 bg-white p-4 dark:border-red-900 dark:bg-slate-900">
+                <h3 className="mb-4 font-semibold text-red-700 dark:text-red-400">Void Purchase</h3>
                 <div>
                   <div className="sm:col-span-2">
-                    <p className="mb-1 text-xs font-medium text-gray-600">Void Reason</p>
+                    <p className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-300">Void Reason</p>
                     <Input.TextArea
                       rows={3}
                       value={voidFormReason}
                       onChange={(e) => setVoidFormReason(e.target.value)}
                       placeholder="Enter void reason"
-                      className="rounded-[8px] border-[1.5px] border-gray-300"
+                      className="rounded-[8px] border-[1.5px] border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                 </div>

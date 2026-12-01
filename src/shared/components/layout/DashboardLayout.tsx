@@ -19,6 +19,7 @@ const PAGE_LABELS: Record<string, string> = {
   '/reports': 'Reports',
   // '/users': 'Users',
   '/device-status-change-record': 'Device Status Change Record',
+  '/profile': 'My Profile',
 };
 
 export const DashboardLayout = () => {
