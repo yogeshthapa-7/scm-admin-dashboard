@@ -153,6 +153,13 @@ export function clearLegacyCredentialStorage(): void {
   });
 }
 
+export function clearAllStorage(): void {
+  if (!isBrowser) return;
+  clearAllSessions();
+  localStorage.clear();
+  sessionStorage.clear();
+}
+
 export function getRememberMe(): boolean | null {
   if (!isBrowser) return null;
   const raw = localStorage.getItem(REMEMBER_ME_KEY);

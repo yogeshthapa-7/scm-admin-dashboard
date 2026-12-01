@@ -133,37 +133,32 @@ const statCards = [
   {
     label: 'Total Devices',
     value: totalDevices,
-    icon: <Monitor size={20} />,
+    icon: <Monitor size={18} />,
     color: '#1677ff',
-    description: 'All devices registered across your inventory, including active, in-stock, assigned, under-repair, and retired units.',
   },
   {
     label: 'Total Purchases',
     value: dashboardStats.totalPurchases,
-    icon: <ShoppingCart size={20} />,
+    icon: <ShoppingCart size={18} />,
     color: '#52c41a',
-    description: 'Count of all purchase orders recorded in the system. Tracks procurement volume over time.',
   },
   {
     label: 'Total Companies',
     value: dashboardStats.totalCompanies,
-    icon: <Building2 size={20} />,
+    icon: <Building2 size={18} />,
     color: '#faad14',
-    description: 'Number of client companies registered on the portal. Each company manages its own device fleet.',
   },
   {
     label: 'Total Users',
     value: dashboardStats.totalUsers,
-    icon: <Users size={20} />,
+    icon: <Users size={18} />,
     color: '#722ed1',
-    description: 'Registered admin and operator users with portal access across all roles.',
   },
   {
     label: 'Device Value',
     value: `NPR ${(reportSummary.totalDeviceValue / 10000000).toFixed(2)}Cr`,
-    icon: <Package size={20} />,
+    icon: <Package size={18} />,
     color: '#1677ff',
-    description: 'Aggregate current market value of all devices in inventory, expressed in crores of NPR.',
   },
 ];
 
@@ -295,61 +290,74 @@ export const DashboardPage = () => {
         </div>
       </Card>
 
-      {/* Stat cards — equal width grid */}
+      {/* Stat cards */}
       <div
         style={{
-          display: 'flex',
-          flexWrap: 'wrap',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: 16,
-          marginBottom: 32,
+          marginBottom: 24,
         }}
       >
         {statCards.map((card) => (
-          <div key={card.label} style={{ flex: '1 1 190px', minWidth: 190 }}>
-            <Card
-              hoverable
-              style={{
-                height: '100%',
-                background: isDark
-                  ? 'linear-gradient(135deg, #2a2a2a 0%, #1e1e1e 100%)'
-                  : 'linear-gradient(135deg, #f8f9fb 0%, #e8ebf0 100%)',
-                borderColor: isDark ? '#333' : '#d0d5dd',
-                boxShadow: isDark
-                  ? '0 2px 8px rgba(0,0,0,0.2)'
-                  : '0 2px 8px rgba(0,0,0,0.06)',
-              }}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div className="flex items-center justify-between">
-                  <div
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 12,
-                      background: `${card.color}18`,
-                      color: card.color,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {card.icon}
-                  </div>
-                  <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1, color: card.color }}>
-                    {card.value}
-                  </div>
-                </div>
-                <Text type="secondary" style={{ fontSize: 12, color: 'rgba(0,0,0,0.65)' }}>
+          <Card
+            key={card.label}
+            hoverable
+            size="small"
+            styles={{ body: { padding: '16px 20px' } }}
+            style={{
+              background: isDark
+                ? 'linear-gradient(135deg, #2a2a2a 0%, #1e1e1e 100%)'
+                : 'linear-gradient(135deg, #f8f9fb 0%, #eef2f7 100%)',
+              borderColor: isDark ? '#333' : '#dce3ee',
+              boxShadow: isDark
+                ? '0 2px 8px rgba(0,0,0,0.2)'
+                : '0 1px 4px rgba(15, 23, 42, 0.04)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  background: `${card.color}14`,
+                  color: card.color,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                {card.icon}
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <Text
+                  type="secondary"
+                  style={{
+                    display: 'block',
+                    fontSize: 13,
+                    lineHeight: 1.3,
+                    color: isDark ? 'rgba(255,255,255,0.6)' : '#64748b',
+                    marginBottom: 2,
+                  }}
+                >
                   {card.label}
                 </Text>
-                {card.description && (
-                  <Text type="secondary" style={{ fontSize: 11, lineHeight: 1.4, color: 'rgba(0,0,0,0.55)' }}>
-                    {card.description}
-                  </Text>
-                )}
+                <div
+                  style={{
+                    fontSize: 24,
+                    fontWeight: 700,
+                    lineHeight: 1.2,
+                    color: isDark ? '#f1f5f9' : '#0f172a',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  {card.value}
+                </div>
               </div>
-            </Card>
-          </div>
+            </div>
+          </Card>
         ))}
       </div>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Avatar,
   Button,
@@ -52,6 +53,7 @@ function getInitialProfile(): UserProfile {
 export const ProfilePage = () => {
   const { mode } = useTheme();
   const isDark = mode === 'dark';
+  const navigate = useNavigate();
 
   const [profile, setProfile] = useState<UserProfile>(getInitialProfile);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -152,9 +154,13 @@ export const ProfilePage = () => {
     try {
       const res = await profileService.changePassword(values);
       if (res.success) {
-        message.success(res.message);
         passwordForm.resetFields();
         setNewPassword('');
+        const text = /sign in|log in/i.test(res.message)
+          ? res.message
+          : `${res.message} Please sign in again.`;
+        message.success(text);
+        navigate('/login', { replace: true });
       } else {
         message.error(res.message);
       }

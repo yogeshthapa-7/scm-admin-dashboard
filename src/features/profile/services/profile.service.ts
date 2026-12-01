@@ -1,6 +1,7 @@
 import axios from 'axios';
 import api from '@/interceptors/interceptors';
 import {
+  clearAllStorage,
   getAuthUser,
   getRememberMe,
   setAuthUser,
@@ -232,6 +233,7 @@ export async function changePassword(
         message: extractMessage(res.data, 'Failed to change password.'),
       };
     }
+    clearAllStorage();
     return {
       success: true,
       message: extractMessage(res.data, 'Password changed successfully.'),
