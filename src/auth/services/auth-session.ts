@@ -7,8 +7,8 @@ export const ACCESS_TOKEN_EXPIRES_AT_KEY = 'access_token_expires_at';
 export const REFRESH_TOKEN_EXPIRES_AT_KEY = 'refresh_token_expires_at';
 export const USER_STORAGE_KEY = 'user';
 export const REMEMBER_ME_KEY = 'remember_me';
-export const REMEMBER_USERNAME_KEY = 'remember_username';
-export const REMEMBER_PASSWORD_KEY = 'remember_password';
+
+const LEGACY_CREDENTIAL_KEYS = ['remember_username', 'remember_password'];
 
 const LEGACY_AUTH_KEYS = ['auth'];
 
@@ -139,7 +139,15 @@ export function clearAllSessions(): void {
     localStorage.removeItem(k);
     sessionStorage.removeItem(k);
   });
-  [...LEGACY_AUTH_KEYS].forEach((k) => {
+  [...LEGACY_AUTH_KEYS, ...LEGACY_CREDENTIAL_KEYS].forEach((k) => {
+    localStorage.removeItem(k);
+    sessionStorage.removeItem(k);
+  });
+}
+
+export function clearLegacyCredentialStorage(): void {
+  if (!isBrowser) return;
+  LEGACY_CREDENTIAL_KEYS.forEach((k) => {
     localStorage.removeItem(k);
     sessionStorage.removeItem(k);
   });
@@ -149,24 +157,4 @@ export function getRememberMe(): boolean | null {
   if (!isBrowser) return null;
   const raw = localStorage.getItem(REMEMBER_ME_KEY);
   return raw ? raw === 'true' : null;
-}
-
-export function saveRememberedCredentials(userName: string, password: string, rememberMe: boolean): void {
-  if (!isBrowser) return;
-  const storage = rememberMe ? localStorage : sessionStorage;
-  if (rememberMe) {
-    storage.setItem(REMEMBER_USERNAME_KEY, userName);
-    storage.setItem(REMEMBER_PASSWORD_KEY, password);
-  } else {
-    storage.removeItem(REMEMBER_USERNAME_KEY);
-    storage.removeItem(REMEMBER_PASSWORD_KEY);
-  }
-}
-
-export function getRememberedCredentials(): { userName: string; password: string } | null {
-  if (!isBrowser) return null;
-  const userName = localStorage.getItem(REMEMBER_USERNAME_KEY) ?? sessionStorage.getItem(REMEMBER_USERNAME_KEY);
-  const password = localStorage.getItem(REMEMBER_PASSWORD_KEY) ?? sessionStorage.getItem(REMEMBER_PASSWORD_KEY);
-  if (userName && password) return { userName, password };
-  return null;
 }

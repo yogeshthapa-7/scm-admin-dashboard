@@ -755,14 +755,50 @@ h4, .ant-typography h4 {
   background: transparent !important;
 }
 
-.company-table-card .ant-table-tbody > tr > td,
-.device-status-table-card .ant-table-tbody > tr > td,
-.app-table-container .ant-table-tbody > tr > td {
+.company-table-card .ant-table-tbody > tr:not(.ant-table-measure-row) > td,
+.device-status-table-card .ant-table-tbody > tr:not(.ant-table-measure-row) > td,
+.app-table-container .ant-table-tbody > tr:not(.ant-table-measure-row) > td {
   border-bottom: 1px solid #f1f5f9;
   font-size: 14px !important;
   padding: 13px 16px !important;
   background: #ffffff;
   color: #000000 !important;
+}
+
+.company-table-card .ant-table-tbody > tr.ant-table-measure-row,
+.device-status-table-card .ant-table-tbody > tr.ant-table-measure-row,
+.app-table-container .ant-table-tbody > tr.ant-table-measure-row,
+.ant-table-tbody > tr.ant-table-measure-row {
+  height: 0 !important;
+  visibility: collapse !important;
+}
+
+.company-table-card .ant-table-tbody > tr.ant-table-measure-row > td,
+.device-status-table-card .ant-table-tbody > tr.ant-table-measure-row > td,
+.app-table-container .ant-table-tbody > tr.ant-table-measure-row > td,
+.content-area.dark .company-table-card .ant-table-tbody > tr.ant-table-measure-row > td,
+.content-area.dark .device-status-table-card .ant-table-tbody > tr.ant-table-measure-row > td,
+.content-area.dark .app-table-container .ant-table-tbody > tr.ant-table-measure-row > td,
+.dark .app-table-container .ant-table-tbody > tr.ant-table-measure-row > td,
+.ant-table-tbody > tr.ant-table-measure-row > td {
+  padding: 0 !important;
+  border: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  background: transparent !important;
+}
+
+/* AntD/rc-table internal column-measure row: keep zero-sized to prevent header/body gap */
+.ant-table-measure-row > td,
+.ant-table-measure-row > th {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  height: 0 !important;
+  line-height: 0 !important;
 }
 
 .company-table-card .ant-table-tbody > tr > td .ant-typography,
@@ -819,26 +855,15 @@ body.dark-mode .app-table-container .ant-table-thead > tr > th,
   border-bottom: 1px solid #2f4566 !important;
 }
 
-body.dark-mode .company-table-card .ant-table-tbody > tr > td,
-body.dark-mode .device-status-table-card .ant-table-tbody > tr > td,
-body.dark-mode .app-table-container .ant-table-tbody > tr > td,
-.content-area.dark .company-table-card .ant-table-tbody > tr > td,
-.content-area.dark .device-status-table-card .ant-table-tbody > tr > td,
-.content-area.dark .app-table-container .ant-table-tbody > tr > td,
-.dark .app-table-container .ant-table-tbody > tr > td {
+body.dark-mode .company-table-card .ant-table-tbody > tr:not(.ant-table-measure-row) > td,
+body.dark-mode .device-status-table-card .ant-table-tbody > tr:not(.ant-table-measure-row) > td,
+body.dark-mode .app-table-container .ant-table-tbody > tr:not(.ant-table-measure-row) > td,
+.content-area.dark .company-table-card .ant-table-tbody > tr:not(.ant-table-measure-row) > td,
+.content-area.dark .device-status-table-card .ant-table-tbody > tr:not(.ant-table-measure-row) > td,
+.content-area.dark .app-table-container .ant-table-tbody > tr:not(.ant-table-measure-row) > td,
+.dark .app-table-container .ant-table-tbody > tr:not(.ant-table-measure-row) > td {
   background: #171d2b !important;
   color: #e2e8f0 !important;
-  border-bottom: 1px solid #2b3850 !important;
-}
-
-body.dark-mode .company-table-card .ant-table-tbody > tr > td,
-body.dark-mode .device-status-table-card .ant-table-tbody > tr > td,
-body.dark-mode .app-table-container .ant-table-tbody > tr > td,
-.content-area.dark .company-table-card .ant-table-tbody > tr > td,
-.content-area.dark .device-status-table-card .ant-table-tbody > tr > td,
-.content-area.dark .app-table-container .ant-table-tbody > tr > td,
-.dark .app-table-container .ant-table-tbody > tr > td {
-  background: #171d2b !important;
   border-bottom: 1px solid #2b3850 !important;
 }
 
@@ -1332,6 +1357,23 @@ body.dark-mode .ant-select-content-value,
 
 .content-area.dark .purchase-page .company-table-card .ant-table-tbody > tr:hover > td {
   background: #202a3d !important;
+}
+
+/* Ensure rc-table internal measure row never adds visual height or borders */
+.content-area.dark .purchase-page .company-table-card .ant-table-tbody > tr.ant-table-measure-row > td,
+.purchase-page .company-table-card .ant-table-tbody > tr.ant-table-measure-row > td,
+.content-area.dark .company-table-card .ant-table-tbody > tr.ant-table-measure-row > td,
+.content-area.dark .device-status-table-card .ant-table-tbody > tr.ant-table-measure-row > td,
+.content-area.dark .app-table-container .ant-table-tbody > tr.ant-table-measure-row > td,
+.ant-table-tbody > tr.ant-table-measure-row > td > div {
+  padding: 0 !important;
+  border: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
 }
 
 .content-area.dark .purchase-results-summary {

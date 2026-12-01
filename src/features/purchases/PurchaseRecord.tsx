@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, type Key } from 'react';
+import { useState, useMemo, useEffect, type Key } from 'react';
 import {
   Tag,
   Button,
@@ -724,7 +724,7 @@ export const PurchaseRecord = () => {
             title: 'Actions',
             dataIndex: 'actions',
             key: 'actions',
-            width: 120,
+            width: 160,
             align: 'left' as const,
             fixed: 'right' as const,
             render: (_: any, record: Purchase) => {
@@ -733,11 +733,8 @@ export const PurchaseRecord = () => {
                 <div className="flex items-center justify-start gap-2">
                   <Button
                     size="small"
-                    className="text-white"
-                    style={{ backgroundColor: '#6b7280', borderColor: '#6b7280', color: '#fff' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#4b5563')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#6b7280')}
-                    icon={<Eye size={17} />}
+                    className="!bg-sky-600 hover:!bg-sky-700 !border-sky-600 hover:!border-sky-700 !text-white font-medium shadow-sm"
+                    icon={<Eye size={15} />}
                     onClick={() => {
                       setViewingPurchase(record);
                       setFormOpen(true);
@@ -748,11 +745,8 @@ export const PurchaseRecord = () => {
                   {record.status === 2 && (
                     <Button
                       size="small"
-                      className="text-white border-0"
-                      style={{ backgroundColor: '#2563eb', borderColor: '#2563eb', color: '#fff' }}
-                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#0f4ea7ff')}
-  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#2563eb')}
-                      icon={<Edit size={17} />}
+                      className="!bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600 hover:!border-emerald-700 !text-white font-medium shadow-sm"
+                      icon={<Edit size={15} />}
                       onClick={() => handleEditPurchase(record)}
                     >
                       Edit

@@ -11,7 +11,7 @@ import {
 
 import loginBackground from "../assets/images/login_background.png";
 import { login } from "./services/login.service";
-import { saveRememberedCredentials, getRememberedCredentials } from "./services/auth-session";
+import { clearLegacyCredentialStorage } from "./services/auth-session";
 // import type { LoginPayload } from "./types/auth.types";
 
 interface LoginFormValues {
@@ -89,11 +89,6 @@ const handleLogin = async (values: LoginFormValues) => {
       recaptchaToken: token,
     });
       if (result.success) {
-        if (values.remember) {
-          saveRememberedCredentials(values.userName, values.password, true);
-        } else {
-          saveRememberedCredentials("", "", false);
-        }
         message.success(
           `Login successful! Welcome back, ${result.user?.name || result.user?.username || values.userName}.`
         );
@@ -140,15 +135,8 @@ const handleLogin = async (values: LoginFormValues) => {
   };
 
   useEffect(() => {
-    const creds = getRememberedCredentials();
-    if (creds) {
-      loginForm.setFieldsValue({
-        userName: creds.userName,
-        password: creds.password,
-        remember: true,
-      });
-    }
-  }, [loginForm]);
+    clearLegacyCredentialStorage();
+  }, []);
 
   useEffect(() => {
     const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
