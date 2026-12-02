@@ -1,4 +1,4 @@
-import { Layout, Menu, ConfigProvider, Drawer } from 'antd';
+﻿import { Layout, Menu, ConfigProvider, Drawer } from 'antd';
 import {
   LayoutDashboard,
   Building2,
@@ -9,6 +9,7 @@ import {
   ShoppingCart,
   Cpu,
   History,
+  Users,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -26,6 +27,7 @@ const menuItems = [
     children: [
       { key: '/device-status', label: 'Device Status', icon: <Laptop size={20} /> },
       { key: '/company-info', label: 'Company Info', icon: <Building2 size={20} /> },
+      { key: '/client-info', label: 'Client Info', icon: <Users size={20} /> },
       { key: '/device-modal', label: 'Device Modal', icon: <Monitor size={20} /> },
       // { key: '/users', label: 'Users', icon: <User size={20} /> },
     ],
@@ -165,4 +167,3 @@ export const Sidebar = ({ open, onClose, collapsed }: SidebarProps) => {
     </>
   );
 };
-

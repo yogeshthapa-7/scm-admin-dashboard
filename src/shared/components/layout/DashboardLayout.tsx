@@ -1,4 +1,4 @@
-import { Breadcrumb, Layout } from 'antd';
+﻿import { Breadcrumb, Layout } from 'antd';
 import { Link, Outlet, Navigate, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
@@ -14,6 +14,7 @@ const PAGE_LABELS: Record<string, string> = {
   '/device-status': 'Device Status',
   '/device-modal': 'Device Model',
   '/company-info': 'Company Information',
+  '/client-info': 'Client Information',
   '/purchase': 'Purchase',
   '/device': 'Device',
   '/reports': 'Reports',
@@ -91,5 +92,3 @@ export const DashboardLayout = () => {
     </Layout>
   );
 };
-
-

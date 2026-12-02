@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+﻿import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '@/shared/components/layout/DashboardLayout';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { DeviceStatus } from '@/features/devices/device-status/DeviceStatus';
@@ -7,6 +7,7 @@ import { DeviceInfo } from '@/features/devices/device-info/DeviceInfo';
 import { DeviceStatusChangeRecord } from '@/features/devices/device-status-change-record/DeviceStatusChangeRecord';
 import { PurchaseRecord } from '@/features/purchases/PurchaseRecord';
 import { CompanyInfo } from '@/features/companies/CompanyInfo';
+import { ClientInfo } from '@/features/client-info/ClientInfo';
 import { ReportsPage } from '@/features/reports/ReportsPage';
 import LoginPage from "@/auth/loginpage";
 import { ProfilePage } from '@/features/profile/ProfilePage';
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
       { path: 'device-status', element: <DeviceStatus /> },
       { path: 'device-modal', element: <DeviceModel /> },
       { path: 'company-info', element: <CompanyInfo /> },
+      { path: 'client-info', element: <ClientInfo /> },
       { path: 'purchase', element: <PurchaseRecord /> },
       { path: 'device', element: <DeviceInfo /> },
       { path: 'device-status-change-record', element: <DeviceStatusChangeRecord /> },
