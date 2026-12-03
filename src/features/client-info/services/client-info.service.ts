@@ -16,7 +16,6 @@ export const RESOURCE_PATH = '/ClientInfo';
 export const API_URL = `${API_BASE_URL}${RESOURCE_PATH}/GetAllClientInfo`;
 export const GET_BY_ID_URL = `${API_BASE_URL}${RESOURCE_PATH}/GetClientInfoById`;
 export const CREATE_URL = `${API_BASE_URL}${RESOURCE_PATH}/CreateClientInfo`;
-export const UPDATE_URL = `${API_BASE_URL}${RESOURCE_PATH}/UpdateClientInfo`;
 export const DELETE_URL = `${API_BASE_URL}${RESOURCE_PATH}/DeleteClientInfo`;
 
 function normalizeClientType(value: unknown): string {
@@ -93,7 +92,7 @@ export async function saveClientInfo(payload: ClientInfoSavePayload): Promise<{ 
   const id = payload.id;
   const isUpdate = id !== undefined && id !== null && id !== '' && Number(id) !== 0;
   const body = {
-    ...(isUpdate ? { id: Number(id) } : { id: 0 }),
+    id: isUpdate ? Number(id) : 0,
     fullName: payload.fullName,
     email: payload.email,
     address: payload.address,
@@ -102,9 +101,7 @@ export async function saveClientInfo(payload: ClientInfoSavePayload): Promise<{ 
     focalContactNo: payload.focalContactNo,
     clientType: payload.clientType,
   };
-  const res = isUpdate
-    ? await api.put(`${UPDATE_URL}/${id}?action=UpdateClientInfo`, body)
-    : await api.post(CREATE_URL, body);
+  const res = await api.post(CREATE_URL, body);
   const data = res.data;
   if (responseFailed(data)) return { success: false, message: extractMessage(data, 'Failed to save client info'), data };
   return { success: true, message: extractMessage(data, 'Client info saved successfully'), data };

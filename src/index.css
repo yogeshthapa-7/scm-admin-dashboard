@@ -259,10 +259,101 @@ h4, .ant-typography h4 {
   max-width: 100%;
 }
 
-.app-table-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  overflow-y: hidden;
+.app-table-scroll,
+.app-table-scroll .ant-table-wrapper,
+.app-table-scroll .ant-table-container,
+.app-table-scroll .ant-table-content,
+.app-table-scroll .ant-table-body {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+
+.app-table-scroll::-webkit-scrollbar,
+.app-table-scroll .ant-table-wrapper::-webkit-scrollbar,
+.app-table-scroll .ant-table-container::-webkit-scrollbar,
+.app-table-scroll .ant-table-content::-webkit-scrollbar,
+.app-table-scroll .ant-table-body::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.app-table-scroll::-webkit-scrollbar-track,
+.app-table-scroll .ant-table-wrapper::-webkit-scrollbar-track,
+.app-table-scroll .ant-table-container::-webkit-scrollbar-track,
+.app-table-scroll .ant-table-content::-webkit-scrollbar-track,
+.app-table-scroll .ant-table-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-table-scroll::-webkit-scrollbar-thumb,
+.app-table-scroll .ant-table-wrapper::-webkit-scrollbar-thumb,
+.app-table-scroll .ant-table-container::-webkit-scrollbar-thumb,
+.app-table-scroll .ant-table-content::-webkit-scrollbar-thumb,
+.app-table-scroll .ant-table-body::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 999px;
+}
+
+.app-table-scroll::-webkit-scrollbar-thumb:hover,
+.app-table-scroll .ant-table-wrapper::-webkit-scrollbar-thumb:hover,
+.app-table-scroll .ant-table-container::-webkit-scrollbar-thumb:hover,
+.app-table-scroll .ant-table-content::-webkit-scrollbar-thumb:hover,
+.app-table-scroll .ant-table-body::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+.content-area.dark .app-table-scroll,
+.content-area.dark .app-table-scroll .ant-table-wrapper,
+.content-area.dark .app-table-scroll .ant-table-container,
+.content-area.dark .app-table-scroll .ant-table-content,
+.content-area.dark .app-table-scroll .ant-table-body,
+.dark .app-table-scroll,
+.dark .app-table-scroll .ant-table-wrapper,
+.dark .app-table-scroll .ant-table-container,
+.dark .app-table-scroll .ant-table-content,
+.dark .app-table-scroll .ant-table-body,
+body.dark-mode .app-table-scroll,
+body.dark-mode .app-table-scroll .ant-table-wrapper,
+body.dark-mode .app-table-scroll .ant-table-container,
+body.dark-mode .app-table-scroll .ant-table-content,
+body.dark-mode .app-table-scroll .ant-table-body {
+  scrollbar-color: #475569 transparent;
+}
+
+.content-area.dark .app-table-scroll::-webkit-scrollbar-thumb,
+.content-area.dark .app-table-scroll .ant-table-wrapper::-webkit-scrollbar-thumb,
+.content-area.dark .app-table-scroll .ant-table-container::-webkit-scrollbar-thumb,
+.content-area.dark .app-table-scroll .ant-table-content::-webkit-scrollbar-thumb,
+.content-area.dark .app-table-scroll .ant-table-body::-webkit-scrollbar-thumb,
+.dark .app-table-scroll::-webkit-scrollbar-thumb,
+.dark .app-table-scroll .ant-table-wrapper::-webkit-scrollbar-thumb,
+.dark .app-table-scroll .ant-table-container::-webkit-scrollbar-thumb,
+.dark .app-table-scroll .ant-table-content::-webkit-scrollbar-thumb,
+.dark .app-table-scroll .ant-table-body::-webkit-scrollbar-thumb,
+body.dark-mode .app-table-scroll::-webkit-scrollbar-thumb,
+body.dark-mode .app-table-scroll .ant-table-wrapper::-webkit-scrollbar-thumb,
+body.dark-mode .app-table-scroll .ant-table-container::-webkit-scrollbar-thumb,
+body.dark-mode .app-table-scroll .ant-table-content::-webkit-scrollbar-thumb,
+body.dark-mode .app-table-scroll .ant-table-body::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+.content-area.dark .app-table-scroll::-webkit-scrollbar-thumb:hover,
+.content-area.dark .app-table-scroll .ant-table-wrapper::-webkit-scrollbar-thumb:hover,
+.content-area.dark .app-table-scroll .ant-table-container::-webkit-scrollbar-thumb:hover,
+.content-area.dark .app-table-scroll .ant-table-content::-webkit-scrollbar-thumb:hover,
+.content-area.dark .app-table-scroll .ant-table-body::-webkit-scrollbar-thumb:hover,
+.dark .app-table-scroll::-webkit-scrollbar-thumb:hover,
+.dark .app-table-scroll .ant-table-wrapper::-webkit-scrollbar-thumb:hover,
+.dark .app-table-scroll .ant-table-container::-webkit-scrollbar-thumb:hover,
+.dark .app-table-scroll .ant-table-content::-webkit-scrollbar-thumb:hover,
+.dark .app-table-scroll .ant-table-body::-webkit-scrollbar-thumb:hover,
+body.dark-mode .app-table-scroll::-webkit-scrollbar-thumb:hover,
+body.dark-mode .app-table-scroll .ant-table-wrapper::-webkit-scrollbar-thumb:hover,
+body.dark-mode .app-table-scroll .ant-table-container::-webkit-scrollbar-thumb:hover,
+body.dark-mode .app-table-scroll .ant-table-content::-webkit-scrollbar-thumb:hover,
+body.dark-mode .app-table-scroll .ant-table-body::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
 }
 
 .app-table-scroll > .ant-table-wrapper {
