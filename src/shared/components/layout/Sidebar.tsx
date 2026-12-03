@@ -10,6 +10,7 @@ import {
   Cpu,
   History,
   Users,
+  Share2,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -40,6 +41,7 @@ const menuItems = [
       { key: '/purchase', label: 'Purchase', icon: <ShoppingCart size={20} /> },
       { key: '/device', label: 'Device', icon: <Cpu size={20} /> },
       { key: '/device-status-change-record', label: 'Device Status Change Record', icon: <History size={20} /> },
+      { key: '/device-client-map', label: 'Device Client Map', icon: <Share2 size={20} /> },
     ],
   },
   { key: '/reports', icon: <BarChart3 size={20} />, label: 'Report' },
@@ -60,8 +62,9 @@ export const Sidebar = ({ open, onClose, collapsed }: SidebarProps) => {
   const selectedKey =
     menuItems
       .flatMap((item) => (item.children ? item.children.map((c) => c.key) : [item.key]))
-      .find((k) => typeof k === 'string' && location.pathname.startsWith(k)) ??
-    '/dashboard';
+      .filter((k): k is string => typeof k === 'string')
+      .filter((k) => location.pathname === k || location.pathname.startsWith(`${k}/`))
+      .sort((a, b) => b.length - a.length)[0] ?? '/dashboard';
 
   const [openKeys, setOpenKeys] = useState<string[]>([]);
 

@@ -1,6 +1,6 @@
 ﻿import type { ApiListResponse, PaginatedResult, SelectListItem, ServerSearchModel } from '@/shared/types/api.types';
 
-export type ClientType = 'Bank' | 'Corporate' | 'Finance' | 'Other';
+export type ClientType = 'Bank' | 'Cooperative' | 'Corporate' | 'Finance' | 'Other';
 
 export const CLIENT_TYPE_OPTIONS: { label: string; value: ClientType }[] = [
   { label: 'Bank', value: 'Bank' },

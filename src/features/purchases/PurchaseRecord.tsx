@@ -1243,9 +1243,16 @@ export const PurchaseRecord = () => {
                           dataIndex: 'modelName',
                           key: 'modelName',
                           width: 180,
-                          render: (modelName: string | undefined) => (
-                            <span className="text-slate-700 dark:text-slate-200">{modelName || viewingPurchase.deviceModel || '—'}</span>
-                          ),
+                          render: (modelName: string | undefined) => {
+                            const resolvedModel = deviceModels.find(
+                              (m) => String(m.id) === String(viewingPurchase.deviceModelId),
+                            )?.name;
+                            return (
+                              <span className="text-slate-700 dark:text-slate-200">
+                                {modelName || resolvedModel || viewingPurchase.deviceModel || '—'}
+                              </span>
+                            );
+                          },
                         },
                         {
                           title: 'Status',

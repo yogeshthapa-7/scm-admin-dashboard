@@ -5,6 +5,7 @@ import { DeviceStatus } from '@/features/devices/device-status/DeviceStatus';
 import { DeviceModel } from '@/features/devices/device-modal/DeviceModel';
 import { DeviceInfo } from '@/features/devices/device-info/DeviceInfo';
 import { DeviceStatusChangeRecord } from '@/features/devices/device-status-change-record/DeviceStatusChangeRecord';
+import { DeviceClientMap } from '@/features/device-client-map/DeviceClientMap';
 import { PurchaseRecord } from '@/features/purchases/PurchaseRecord';
 import { CompanyInfo } from '@/features/companies/CompanyInfo';
 import { ClientInfo } from '@/features/client-info/ClientInfo';
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
       { path: 'purchase', element: <PurchaseRecord /> },
       { path: 'device', element: <DeviceInfo /> },
       { path: 'device-status-change-record', element: <DeviceStatusChangeRecord /> },
+      { path: 'device-client-map', element: <DeviceClientMap /> },
       // { path: 'users', element: <Users /> },
       { path: 'reports', element: <ReportsPage /> },
       { path: 'profile', element: <ProfilePage /> },
