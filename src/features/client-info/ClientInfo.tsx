@@ -18,6 +18,7 @@ export const ClientInfo = () => {
   const [clients, setClients] = useState<ClientInfoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [searchDraft, setSearchDraft] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
   const [total, setTotal] = useState(0);
@@ -214,11 +215,11 @@ export const ClientInfo = () => {
 
       <PageToolbarCard
         searchPlaceholder="Search client name..."
-        searchValue={search}
-        onSearchChange={(val) => setSearch(val)}
+        searchValue={searchDraft}
+        onSearchChange={(val) => setSearchDraft(val)}
         onSearch={() => {
+          setSearch(searchDraft);
           setPage(1);
-          void loadData(1, pageSize, search);
         }}
         showFilterButton={false}
       />
