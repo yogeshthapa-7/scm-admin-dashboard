@@ -1,13 +1,12 @@
-﻿import { useEffect, useRef, useMemo } from 'react';
-import { Typography, Row, Col, Card, Tag, Avatar, theme } from 'antd';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { Typography, Row, Col, Card, theme, Spin, Empty } from 'antd';
 import Highcharts from 'highcharts';
-import { Monitor, ShoppingCart, Building2, Users, Package } from 'lucide-react';
-import { InventoryChart } from '@/shared/components/dashboard/InventoryChart';
+import { Monitor, ShoppingCart, Building2, Users } from 'lucide-react';
 import { RecentActivities } from '@/shared/components/dashboard/RecentActivities';
 import { useTheme } from '@/context/ThemeContext';
-import { dashboardStats, inventoryChartData, reportSummary, users } from '@/mock-data';
-import scmLogo from '@/assets/images/scm_logo_1.png';
-import { AppTable } from '@/shared/components/common/appTable';
+import { getClientBranding } from '@/config/client-branding';
+import { fetchDashboardData } from './services/dashboard.service';
+import type { DashboardData, DashboardStatusCount } from './types/dashboard.types';
 
 const { Title, Text } = Typography;
 
@@ -15,184 +14,167 @@ type HighchartsOptions = Highcharts.Options;
 
 const createChart = (
   containerRef: React.RefObject<HTMLDivElement | null>,
-  options: HighchartsOptions
+  options: HighchartsOptions,
 ) => {
   if (!containerRef.current) return;
   const chart = Highcharts.chart(containerRef.current, options);
   return () => chart.destroy();
 };
 
-const StatusChart = ({ description, isDark }: { description?: string; isDark: boolean }) => {
+const PIE_COLORS = ['#1677ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2', '#eb2f96'];
+
+const ChartCard = ({
+  title,
+  extra,
+  description,
+  children,
+}: {
+  title: string;
+  extra?: React.ReactNode;
+  description?: string;
+  children: React.ReactNode;
+}) => (
+  <Card
+    title={title}
+    extra={extra}
+    style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+    styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 } }}
+  >
+    <div style={{ flex: 1, minHeight: 260 }}>{children}</div>
+    {description && (
+      <Text type="secondary" style={{ fontSize: 13, marginTop: 8, display: 'block', lineHeight: 1.5 }}>
+        {description}
+      </Text>
+    )}
+  </Card>
+);
+
+const StatusPieChart = ({
+  data,
+  unit = 'device',
+}: {
+  data: DashboardStatusCount[];
+  unit?: string;
+}) => {
   const { token } = theme.useToken();
   const ref = useRef<HTMLDivElement>(null);
-  const statusColors = ['#1677ff', '#52c41a', '#faad14', '#f5222d', '#722ed1'];
-  const statusData = Object.entries(reportSummary.devicesByStatus).map(
-    ([status, count]) => ({ name: status, value: count })
+  const axisColor = token.colorText;
+
+  const options = useMemo<HighchartsOptions>(
+    () => ({
+      chart: { type: 'pie', height: 260, backgroundColor: 'transparent' },
+      title: { text: undefined },
+      legend: { enabled: true, itemWidth: 14, itemHeight: 9, itemStyle: { color: axisColor } },
+      tooltip: {
+        formatter: function (this: any) {
+          return `${this.name}: <b>${this.y}</b> ${unit}${this.y === 1 ? '' : 's'}`;
+        },
+      },
+      series: [
+        {
+          type: 'pie',
+          name: `By status`,
+          data: data.map((d, i) => ({
+            name: d.name,
+            y: d.count,
+            color: d.color || PIE_COLORS[i % PIE_COLORS.length],
+          })),
+          dataLabels: { enabled: false },
+        },
+      ],
+      credits: { enabled: false },
+    }),
+    [axisColor, data, unit],
   );
 
+  useEffect(() => createChart(ref, options), [options]);
+
+  if (!data.length) {
+    return <div className="flex h-full items-center justify-center"><Empty description="No data" /></div>;
+  }
+
+  return <div ref={ref} style={{ width: '100%', height: '100%', minHeight: 260 }} />;
+};
+
+const TrendChart = ({
+  data,
+  isDark,
+}: {
+  data: { period: string; purchases: number }[];
+  isDark: boolean;
+}) => {
+  const { token } = theme.useToken();
+  const ref = useRef<HTMLDivElement | null>(null);
   const axisColor = token.colorText;
   const gridColor = isDark ? '#333' : '#e6e6e6';
 
   const options = useMemo<HighchartsOptions>(
     () => ({
-      chart: { type: 'column', height: 280, backgroundColor: 'transparent' },
+      chart: { type: 'line', height: 260, backgroundColor: 'transparent' },
       title: { text: undefined },
       xAxis: {
-        categories: statusData.map((s) => s.name),
+        categories: data.map((d) => d.period),
         labels: { style: { color: axisColor } },
         lineColor: gridColor,
         tickColor: gridColor,
       },
       yAxis: {
-        title: { text: 'Devices', style: { color: axisColor } },
+        title: { text: 'Purchases', style: { color: axisColor } },
         labels: { style: { color: axisColor } },
         gridLineColor: gridColor,
         min: 0,
+        allowDecimals: false,
       },
-      tooltip: { valueSuffix: ' devices' },
+      tooltip: { shared: true, valueSuffix: ' purchases' },
       legend: { enabled: false },
       series: [
         {
-          type: 'column',
-          name: 'Devices',
-          data: statusData.map((d, i) => ({ y: d.value, color: statusColors[i % statusColors.length] })),
+          type: 'line',
+          name: 'Purchases',
+          data: data.map((d) => d.purchases),
+          color: '#1677ff',
+          marker: { enabled: true },
+          lineWidth: 2,
         },
       ],
       credits: { enabled: false },
     }),
-    [axisColor, gridColor]
+    [axisColor, gridColor, data],
   );
 
   useEffect(() => createChart(ref, options), [options]);
-  return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div ref={ref} style={{ flex: 1 }} />
-      {description && (
-        <Text type="secondary" style={{ fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>
-          {description}
-        </Text>
-      )}
-    </div>
-  );
+
+  if (!data.length) {
+    return <div className="flex h-full items-center justify-center"><Empty description="No data" /></div>;
+  }
+
+  return <div ref={ref} style={{ width: '100%', height: '100%', minHeight: 260 }} />;
 };
-
-const BrandChart = ({ description, isDark }: { description?: string; isDark: boolean }) => {
-  const { token } = theme.useToken();
-  const ref = useRef<HTMLDivElement>(null);
-
-  const axisColor = token.colorText;
-  const gridColor = isDark ? '#333' : '#e6e6e6';
-
-  const options = useMemo<HighchartsOptions>(
-    () => ({
-      chart: { type: 'column', height: 280, backgroundColor: 'transparent' },
-      title: { text: undefined },
-      xAxis: {
-        categories: reportSummary.devicesByBrand.map((b) => b.brand),
-        labels: { style: { color: axisColor } },
-        lineColor: gridColor,
-        tickColor: gridColor,
-      },
-      yAxis: {
-        title: { text: 'Devices', style: { color: axisColor } },
-        labels: { style: { color: axisColor } },
-        gridLineColor: gridColor,
-        min: 0,
-      },
-      tooltip: { valueSuffix: ' devices' },
-      legend: { enabled: false },
-      series: [
-        {
-          type: 'column',
-          name: 'Devices',
-          data: reportSummary.devicesByBrand.map((b) => b.count),
-          color: '#52c41a',
-        },
-      ],
-      credits: { enabled: false },
-    }),
-    [axisColor, gridColor]
-  );
-
-  useEffect(() => createChart(ref, options), [options]);
-  return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div ref={ref} style={{ flex: 1 }} />
-      {description && (
-        <Text type="secondary" style={{ fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>
-          {description}
-        </Text>
-      )}
-    </div>
-  );
-};
-
-const totalDevices = Object.values(reportSummary.devicesByStatus).reduce((a, b) => a + b, 0);
-
-const statCards = [
-  {
-    label: 'Total Devices',
-    value: totalDevices,
-    icon: <Monitor size={18} />,
-    color: '#1677ff',
-  },
-  {
-    label: 'Total Purchases',
-    value: dashboardStats.totalPurchases,
-    icon: <ShoppingCart size={18} />,
-    color: '#52c41a',
-  },
-  {
-    label: 'Total Companies',
-    value: dashboardStats.totalCompanies,
-    icon: <Building2 size={18} />,
-    color: '#faad14',
-  },
-  {
-    label: 'Total Users',
-    value: dashboardStats.totalUsers,
-    icon: <Users size={18} />,
-    color: '#722ed1',
-  },
-  {
-    label: 'Device Value',
-    value: `NPR ${(reportSummary.totalDeviceValue / 10000000).toFixed(2)}Cr`,
-    icon: <Package size={18} />,
-    color: '#1677ff',
-  },
-];
-
-const roleColorHex: Record<string, string> = {
-  Admin: '#ff4d4f',
-  Manager: '#722ed1',
-  Officer: '#1677ff',
-  Viewer: '#8c8c8c',
-};
-
-const statusColorMap: Record<string, string> = {
-  Active: 'green',
-  Inactive: 'default',
-  Suspended: 'orange',
-};
-
-const dashboardUsers = users.slice(0, 4);
 
 export const DashboardPage = () => {
   const { mode } = useTheme();
   const isDark = mode === 'dark';
+  const branding = getClientBranding();
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<DashboardData | null>(null);
 
-  // const COMPANIES = JSON.parse(import.meta.env.VITE_COMPANIES || '[]');
-  // const savedCompany = localStorage.getItem('scm_company') || import.meta.env.VITE_DEFAULT_COMPANY || 'scm';
-  // const [companyId] = useState<string>(savedCompany);
-  // const company = COMPANIES.find((c: any) => c.id === companyId) || COMPANIES[0];
-
-  // const logoMap: Record<string, string> = {
-  //   'scm_logo.png': scmLogo as string,
-  //   'evolute-logo.png': evoluteLogo as string,
-  // };
-  // const companyLogo = logoMap[company?.logo] || scmLogo;
-  const companyTitle = 'SCM Device Management Admin Portal';
-  const companyLogo = scmLogo;
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetchDashboardData()
+      .then((result) => {
+        if (!cancelled) setData(result);
+      })
+      .catch(() => {
+        if (!cancelled) setData(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const greeting = (() => {
     const hour = new Date().getHours();
@@ -208,67 +190,18 @@ export const DashboardPage = () => {
     day: 'numeric',
   });
 
-  const userColumns = useMemo(
-    () => [
-      {
-        title: 'User',
-        dataIndex: 'name',
-        key: 'name',
-        width: 150,
-        render: (text: string, record: { id: string; email: string; role: string }) => (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Avatar
-              size={24}
-              style={{
-                background: `${roleColorHex[record.role]}15`,
-                color: roleColorHex[record.role],
-              }}
-            >
-              {text.charAt(0).toUpperCase()}
-            </Avatar>
-            <div>
-              <Text strong style={{ fontSize: 13 }}>{text}</Text>
-              <br />
-              <Text type="secondary" style={{ fontSize: 11 }}>
-                {record.email}
-              </Text>
-            </div>
-          </div>
-        ),
-      },
-      {
-        title: 'Role',
-        dataIndex: 'role',
-        key: 'role',
-        width: 110,
-        render: (role: string) => <Tag color={roleColorHex[role] || 'default'}>{role}</Tag>,
-      },
-      {
-        title: 'Department',
-        dataIndex: 'department',
-        key: 'department',
-        width: 140,
-        render: (dept: string) => <Tag color="blue">{dept}</Tag>,
-      },
-      {
-        title: 'Status',
-        dataIndex: 'status',
-        key: 'status',
-        width: 110,
-        render: (status: string) => (
-          <Tag color={statusColorMap[status] || 'default'}>{status}</Tag>
-        ),
-      },
-    ],
-    []
-  );
+  const statCards = [
+    { label: 'Total Devices', value: data?.totalDevices ?? 0, icon: <Monitor size={18} />, color: '#1677ff' },
+    { label: 'Total Purchases', value: data?.totalPurchases ?? 0, icon: <ShoppingCart size={18} />, color: '#52c41a' },
+    { label: 'Total Companies', value: data?.totalCompanies ?? 0, icon: <Building2 size={18} />, color: '#faad14' },
+    { label: 'Total Clients', value: data?.totalClients ?? 0, icon: <Users size={18} />, color: '#722ed1' },
+  ];
 
   return (
     <div>
-      {/* Header banner */}
       <Card
         style={{
-          marginBottom: 32,
+          marginBottom: 24,
           background: isDark
             ? 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)'
             : 'linear-gradient(135deg, #0d3b7a 0%, #1a4d8f 60%, #2563a8 100%)',
@@ -277,10 +210,10 @@ export const DashboardPage = () => {
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <img src={companyLogo} alt="SCM" style={{ height: 40, width: 40, objectFit: 'contain' }} />
+            <img src={branding.logo} alt={branding.code || 'Logo'} style={{ height: 40, width: 40, objectFit: 'contain' }} />
             <div>
               <Title level={1} style={{ color: '#fff', margin: 0, fontSize: 24 }}>
-                {companyTitle}
+                {branding.title}
               </Title>
               <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14 }}>
                 {greeting} — {today}
@@ -290,12 +223,11 @@ export const DashboardPage = () => {
         </div>
       </Card>
 
-      {/* Stat cards */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 16,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gap: 14,
           marginBottom: 24,
         }}
       >
@@ -304,23 +236,19 @@ export const DashboardPage = () => {
             key={card.label}
             hoverable
             size="small"
-            styles={{ body: { padding: '16px 20px' } }}
             style={{
               background: isDark
                 ? 'linear-gradient(135deg, #2a2a2a 0%, #1e1e1e 100%)'
                 : 'linear-gradient(135deg, #f8f9fb 0%, #eef2f7 100%)',
               borderColor: isDark ? '#333' : '#dce3ee',
-              boxShadow: isDark
-                ? '0 2px 8px rgba(0,0,0,0.2)'
-                : '0 1px 4px rgba(15, 23, 42, 0.04)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div
                 style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
                   background: `${card.color}14`,
                   color: card.color,
                   display: 'flex',
@@ -331,29 +259,27 @@ export const DashboardPage = () => {
               >
                 {card.icon}
               </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ minWidth: 0 }}>
                 <Text
                   type="secondary"
                   style={{
                     display: 'block',
-                    fontSize: 13,
+                    fontSize: 12,
                     lineHeight: 1.3,
                     color: isDark ? 'rgba(255,255,255,0.6)' : '#64748b',
-                    marginBottom: 2,
                   }}
                 >
                   {card.label}
                 </Text>
                 <div
                   style={{
-                    fontSize: 24,
+                    fontSize: 22,
                     fontWeight: 700,
                     lineHeight: 1.2,
                     color: isDark ? '#f1f5f9' : '#0f172a',
-                    letterSpacing: '-0.02em',
                   }}
                 >
-                  {card.value}
+                  {loading ? '—' : card.value}
                 </div>
               </div>
             </div>
@@ -361,86 +287,50 @@ export const DashboardPage = () => {
         ))}
       </div>
 
-      {/* Row: Inventory Overview | Recent Activities */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 32 }}>
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} lg={12}>
-          <Card
-            title="Inventory Overview"
-            extra={<Text type="secondary">6-month trend</Text>}
-            style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
-          >
-            <div style={{ flex: 1, minHeight: 420 }}>
-              <InventoryChart
-                data={inventoryChartData}
-                description="This line chart tracks inventory movement over the last six months, showing devices received (blue), issued (red), and available (green) per month. Use this trend to identify peak procurement periods and current stock availability at a glance."
-              />
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card
+          <ChartCard
             title="Recent Activities"
-            style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+            extra={<Text type="secondary">Latest device status changes</Text>}
+            description="Most recent device status changes recorded across the system."
           >
-            <div style={{ flex: 1, minHeight: 420 }}>
-              <RecentActivities />
-            </div>
-          </Card>
+            {loading ? (
+              <div className="flex h-full items-center justify-center"><Spin /></div>
+            ) : (
+              <div style={{ maxHeight: 260, overflowY: 'auto' }}>
+                <RecentActivities activities={data?.recentActivities ?? []} loading={loading} />
+              </div>
+            )}
+          </ChartCard>
+        </Col>
+        <Col xs={24} lg={12}>
+          <ChartCard
+            title="Purchases by Status"
+            extra={<Text type="secondary">Live distribution from purchase records</Text>}
+            description="Purchase counts grouped by status."
+          >
+            {loading ? (
+              <div className="flex h-full items-center justify-center"><Spin /></div>
+            ) : (
+              <StatusPieChart unit="purchase" data={data?.purchasesByStatus ?? []} />
+            )}
+          </ChartCard>
         </Col>
       </Row>
 
-      {/* Row: Users Table | Devices by Status */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 32 }}>
-        <Col xs={24} lg={12}>
-          <Card
-            title="Users"
-            extra={<Text type="secondary">Recent registered users</Text>}
-            style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
-          >
-            <div style={{ flex: 1, minHeight: 420 }}>
-              <AppTable
-                sectionTitle="User Records"
-                columns={userColumns}
-                dataSource={dashboardUsers}
-                rowKey="id"
-                pagination={false}
-                scroll={{ x: 'max-content' }}
-                rowClassName={() => 'text-sm'}
-              />
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card
-            title="Devices by Status"
-            extra={<Text type="secondary">Distribution across 5 status categories</Text>}
-            style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
-          >
-            <div style={{ flex: 1, minHeight: 420 }}>
-              <StatusChart
-                isDark={isDark}
-                description="This column chart breaks down all devices by their current status across five categories: Active, In-Stock, Assigned, Under-Repair, and Retired. It helps you quickly see how many devices are in use versus sitting idle or needing service."
-              />
-            </div>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Full width: Devices by Brand */}
       <Row gutter={[16, 16]}>
-        <Col xs={24}>
-          <Card
-            title="Devices by Brand"
-            extra={<Text type="secondary">Brand-wise distribution across 6 vendors</Text>}
-            style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+        <Col xs={24} lg={24}>
+          <ChartCard
+            title="Purchase Trend"
+            extra={<Text type="secondary">Purchases per month</Text>}
+            description="Purchases counted per month from purchase records."
           >
-            <div style={{ flex: 1, minHeight: 360 }}>
-              <BrandChart
-                isDark={isDark}
-                description="This column chart shows which device brands dominate your inventory. Dell leads with the most units, followed by HP and Lenovo. Use this data to evaluate vendor coverage and plan future purchases based on brand availability."
-              />
-            </div>
-          </Card>
+            {loading ? (
+              <div className="flex h-full items-center justify-center"><Spin /></div>
+            ) : (
+              <TrendChart isDark={isDark} data={data?.purchaseTrend ?? []} />
+            )}
+          </ChartCard>
         </Col>
       </Row>
     </div>
