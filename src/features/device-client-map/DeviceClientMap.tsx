@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Modal, Space, message } from 'antd';
-import { Plus } from 'lucide-react';
+import { Alert, Button, Descriptions, Modal, Space, Table, message } from 'antd';
+import { CheckCircle2, Plus } from 'lucide-react';
+import { todayEnglish } from '@/utils/dateConverter';
 import { useTheme } from '@/context/ThemeContext';
 import { AppDrawer, AppTable, StatusBadge, PageHeaderCard, PageToolbarCard } from '@/shared/components/common';
 import type { ClientInfoItem } from '@/features/client-info/types/client-info.types';
@@ -43,9 +44,15 @@ export const DeviceClientMap = () => {
   const [deleteTargetId, setDeleteTargetId] = useState<DeleteTargetId>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
+  const [approveLoading, setApproveLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerSession, setDrawerSession] = useState(0);
-  const [editingRecord, setEditingRecord] = useState<DeviceClientMapMasterItem | null>(null);
+  const [drawerMode, setDrawerMode] = useState<'create' | 'view'>('create');
+  const [viewRecord, setViewRecord] = useState<DeviceClientMapMasterItem | null>(null);
+  const [viewDevices, setViewDevices] = useState<DeviceOption[]>([]);
+  const [viewDeviceErrors, setViewDeviceErrors] = useState<string[]>([]);
+  const [viewLoading, setViewLoading] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<(number | string)[]>([]);
 
   const [clients, setClients] = useState<ClientInfoItem[]>([]);
@@ -58,6 +65,7 @@ export const DeviceClientMap = () => {
   const [devicesError, setDevicesError] = useState<string | null>(null);
   const [loadedPurchaseId, setLoadedPurchaseId] = useState<number | string | null>(null);
   const deviceRequestId = useRef(0);
+  const viewRequestId = useRef(0);
 
   const refreshRecords = useCallback(async () => {
     setRecords(await fetchDeviceClientMapRecords());
@@ -144,17 +152,6 @@ export const DeviceClientMap = () => {
     setSelectedRowKeys([]);
   };
 
-  const closeDrawer = () => {
-    deviceRequestId.current += 1;
-    setDrawerOpen(false);
-    setEditingRecord(null);
-    setSelectedRowKeys([]);
-    setDevices([]);
-    setDevicesError(null);
-    setLoadedPurchaseId(null);
-    setDevicesLoading(false);
-  };
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const recordsWithClientDetails = records.map((record) => {
@@ -172,20 +169,62 @@ export const DeviceClientMap = () => {
     );
   }, [records, search, clients]);
 
-  const drawerInitialValues = useMemo(
-    () => editingRecord
-      ? {
-          clientInfoId: editingRecord.clientInfoId,
-          status: editingRecord.status,
-          remarks: editingRecord.remarks,
-        }
-      : { status: 0 },
-    [editingRecord],
-  );
+  const closeDrawer = () => {
+    deviceRequestId.current += 1;
+    viewRequestId.current += 1;
+    setDrawerOpen(false);
+    setDrawerMode('create');
+    setViewRecord(null);
+    setViewDevices([]);
+    setViewDeviceErrors([]);
+    setViewLoading(false);
+    setApproveConfirmOpen(false);
+    setSelectedRowKeys([]);
+    setDevices([]);
+    setDevicesError(null);
+    setLoadedPurchaseId(null);
+    setDevicesLoading(false);
+  };
 
-  const handleApprove = async (record: DeviceClientMapMasterItem) => {
+  const loadViewRecord = async (record: DeviceClientMapMasterItem, requestId: number) => {
     try {
       const fullRecord = await fetchDeviceClientMapById(record.id);
+      if (requestId !== viewRequestId.current) return;
+      const client = clients.find((item) => String(item.id) === String(fullRecord.clientInfoId));
+      const enrichedRecord = {
+        ...record,
+        ...fullRecord,
+        clientName: fullRecord.clientName || client?.fullName || record.clientName,
+        clientType: fullRecord.clientType || client?.clientType || record.clientType,
+      };
+      setViewRecord(enrichedRecord);
+      const items = fullRecord.deviceDetails ?? [];
+      if (requestId !== viewRequestId.current) return;
+      setViewDevices(items);
+      setViewDeviceErrors(
+        items.flatMap((device) => device.lookupError ? [device.lookupError] : []),
+      );
+    } catch (error) {
+      if (requestId === viewRequestId.current) {
+        setViewDeviceErrors([getErrorMessage(error, 'Failed to load mapping details')]);
+      }
+    } finally {
+      if (requestId === viewRequestId.current) setViewLoading(false);
+    }
+  };
+
+  const handleApproveConfirmed = async () => {
+    if (!viewRecord || viewRecord.status !== 2) return;
+    try {
+      setApproveLoading(true);
+      const fullRecord = await fetchDeviceClientMapById(viewRecord.id);
+      if (fullRecord.status !== 2) {
+        setApproveConfirmOpen(false);
+        setViewRecord((current) => current ? { ...current, status: fullRecord.status } : current);
+        await refreshRecords();
+        return;
+      }
+
       const result = await saveDeviceClientMap({
         id: fullRecord.id,
         clientInfoId: fullRecord.clientInfoId,
@@ -194,10 +233,22 @@ export const DeviceClientMap = () => {
         remarks: fullRecord.remarks,
         details: (fullRecord.deviceInfoIds ?? []).map((deviceInfoId) => ({ deviceInfoId })),
       });
-      await refreshRecords();
-      message.success(result.message || `${record.clientName} approved`);
+
+      setApproveConfirmOpen(false);
+      try {
+        await refreshRecords();
+      } catch {
+        message.error('Mapping approved, but the records list could not be refreshed');
+      }
+      setRecords((current) =>
+        current.map((record) => record.id === fullRecord.id ? { ...record, status: 0 } : record),
+      );
+      setViewRecord((current) => current ? { ...current, status: 0 } : current);
+      message.success(result.message || 'Device client mapping approved');
     } catch (error) {
-      message.error(getErrorMessage(error, 'Failed to approve mapping'));
+      message.error(getErrorMessage(error, 'Failed to approve device client mapping'));
+    } finally {
+      setApproveLoading(false);
     }
   };
 
@@ -219,56 +270,55 @@ export const DeviceClientMap = () => {
 
   const openAddDrawer = () => {
     deviceRequestId.current += 1;
+    viewRequestId.current += 1;
+    setDrawerMode('create');
     setDrawerSession((session) => session + 1);
-    setEditingRecord(null);
+    setViewRecord(null);
+    setViewDevices([]);
+    setViewDeviceErrors([]);
     setSelectedRowKeys([]);
     setDevices([]);
     setDevicesError(null);
     setLoadedPurchaseId(null);
-    setDrawerSession((session) => session + 1);
     setDrawerOpen(true);
   };
 
-  const openEditDrawer = async (record: DeviceClientMapMasterItem) => {
-    try {
-      const fullRecord = await fetchDeviceClientMapById(record.id);
-      const client = clients.find((item) => String(item.id) === String(fullRecord.clientInfoId));
-      setEditingRecord({
-        ...record,
-        ...fullRecord,
-        clientName: fullRecord.clientName || client?.fullName || record.clientName,
-        clientType: fullRecord.clientType || client?.clientType || record.clientType,
-      });
-      setSelectedRowKeys(fullRecord.deviceInfoIds ?? []);
-      setDevices([]);
-      setDevicesError(null);
-      setLoadedPurchaseId(null);
-      setDrawerOpen(true);
-      if (fullRecord.purchaseMasterId != null) {
-        void loadDevicesForPurchase(fullRecord.purchaseMasterId);
-      }
-    } catch (error) {
-      message.error(getErrorMessage(error, 'Failed to load mapping details'));
-    }
+  const openViewDrawer = (record: DeviceClientMapMasterItem) => {
+    const requestId = ++viewRequestId.current;
+    setDrawerMode('view');
+    setViewRecord(record);
+    setViewDevices([]);
+    setViewDeviceErrors([]);
+    setViewLoading(true);
+    setDrawerOpen(true);
+    void loadViewRecord(record, requestId);
   };
 
   const handleSaveMapping = async (values: Record<string, unknown>) => {
     const clientInfoId = values.clientInfoId as number | string;
-    const status = (values.status ?? 0) as DeviceClientMapStatus;
+    const transDate = values.transDate as string | undefined;
     const remarks = values.remarks as string | undefined;
+    const unresolvedDevices = selectedRowKeys.filter((id) =>
+      !devices.some((device) =>
+        String(device.id) === String(id) && Boolean(device.serialNo.trim()) && !device.lookupError,
+      ),
+    );
+    if (unresolvedDevices.length > 0) {
+      const errorMessage = 'Reload the selected purchase to resolve every device serial number before saving';
+      message.error(errorMessage);
+      throw new Error(errorMessage);
+    }
     try {
       const result = await saveDeviceClientMap({
-        ...(editingRecord ? { id: editingRecord.id } : {}),
         clientInfoId,
-        transDate: editingRecord?.transDate,
-        status: DEVICE_CLIENT_MAP_STATUS_LABELS[status],
+        transDate,
+        status: DEVICE_CLIENT_MAP_STATUS_LABELS[0],
         remarks,
         details: selectedRowKeys.map((deviceInfoId) => ({ deviceInfoId })),
       });
       await refreshRecords();
-      message.success(result.message || (editingRecord ? 'Mapping updated' : 'Mapping created'));
+      message.success(result.message || 'Mapping created');
       setDrawerOpen(false);
-      setEditingRecord(null);
       setSelectedRowKeys([]);
       setDevices([]);
       setLoadedPurchaseId(null);
@@ -331,26 +381,18 @@ export const DeviceClientMap = () => {
     {
       title: 'Actions',
       key: 'actions',
-      width: 220,
+      width: 170,
       align: 'center' as const,
       fixed: 'right' as const,
       render: (_: unknown, record: DeviceClientMapMasterItem) => (
         <Space size="middle" wrap={false}>
           <Button
-            type="primary"
+            type="link"
             size="small"
-            onClick={() => openEditDrawer(record)}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-3.5 py-1 rounded-md text-xs shadow-sm"
+            onClick={() => openViewDrawer(record)}
+            className="font-medium"
           >
-            Edit
-          </Button>
-          <Button
-            size="small"
-            disabled={record.status !== 2}
-            onClick={() => handleApprove(record)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-3.5 py-1 rounded-md text-xs shadow-sm disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed"
-          >
-            Approve
+            View
           </Button>
           <Button
             danger
@@ -364,6 +406,22 @@ export const DeviceClientMap = () => {
             Delete
           </Button>
         </Space>
+      ),
+    },
+  ];
+
+  const viewDeviceColumns = [
+    {
+      title: 'Serial Number',
+      dataIndex: 'serialNo',
+      key: 'serialNo',
+      render: (serialNo: string, device: DeviceOption) => (
+        <span className={device.lookupError
+          ? 'font-medium text-red-600 dark:text-red-400'
+          : 'font-medium text-slate-800 dark:text-slate-100'}
+        >
+          {device.lookupError ? 'Serial number unavailable' : serialNo}
+        </span>
       ),
     },
   ];
@@ -407,30 +465,121 @@ export const DeviceClientMap = () => {
       <AppDrawer
         open={drawerOpen}
         onClose={closeDrawer}
-        title={editingRecord ? 'Edit Device Client Mapping' : 'Add Device Client Mapping'}
-        confirmText={editingRecord ? 'Update Mapping' : 'Save Mapping'}
+        title={drawerMode === 'view' ? 'Device Client Mapping Details' : 'Add Device Client Mapping'}
+        confirmText="Save Mapping"
         width="min(1180px, 96vw)"
-        onSave={handleSaveMapping}
-        initialValues={drawerInitialValues}
+        onSave={drawerMode === 'create' ? handleSaveMapping : async () => undefined}
+        initialValues={drawerMode === 'create' ? { transDate: todayEnglish() } : undefined}
+        hideFormActions={drawerMode === 'view'}
       >
-        <DeviceClientMapForm
-          key={drawerSession}
-          clients={clients}
-          clientsLoading={clientsLoading}
-          purchases={purchases}
-          purchasesLoading={purchasesLoading}
-          purchasesError={purchasesError}
-          devices={devices}
-          devicesLoading={devicesLoading}
-          devicesError={devicesError}
-          loadedPurchaseId={loadedPurchaseId}
-          initialPurchaseId={editingRecord?.purchaseMasterId}
-          onPurchaseChange={handlePurchaseChange}
-          onLoadDevices={loadDevicesForPurchase}
-          selectedRowKeys={selectedRowKeys}
-          onSelectedChange={setSelectedRowKeys}
-        />
+        {drawerMode === 'create' ? (
+          <DeviceClientMapForm
+            key={drawerSession}
+            clients={clients}
+            clientsLoading={clientsLoading}
+            purchases={purchases}
+            purchasesLoading={purchasesLoading}
+            purchasesError={purchasesError}
+            devices={devices}
+            devicesLoading={devicesLoading}
+            devicesError={devicesError}
+            loadedPurchaseId={loadedPurchaseId}
+            onPurchaseChange={handlePurchaseChange}
+            onLoadDevices={loadDevicesForPurchase}
+            selectedRowKeys={selectedRowKeys}
+            onSelectedChange={setSelectedRowKeys}
+          />
+        ) : (
+          <div className="space-y-5">
+            {viewRecord?.status === 2 && (
+              <div className="flex justify-start">
+                <Button
+                  type="primary"
+                  icon={<CheckCircle2 size={15} />}
+                  onClick={() => setApproveConfirmOpen(true)}
+                  disabled={viewLoading}
+                  className="bg-green-600 hover:!bg-green-700"
+                >
+                  Approve
+                </Button>
+              </div>
+            )}
+            {viewDeviceErrors.length > 0 && (
+              <Alert
+                type="error"
+                showIcon
+                message="Some device details could not be resolved"
+                description={viewDeviceErrors.join('; ')}
+              />
+            )}
+            {viewLoading && !viewRecord ? (
+              <div className="py-8 text-center text-slate-500">Loading mapping details…</div>
+            ) : viewRecord ? (
+              <>
+                <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
+                  <Descriptions.Item label="Mapping ID">{viewRecord.id}</Descriptions.Item>
+                  <Descriptions.Item label="Client">{viewRecord.clientName || 'Unknown'}</Descriptions.Item>
+                  <Descriptions.Item label="Client Type">{viewRecord.clientType || '—'}</Descriptions.Item>
+                  <Descriptions.Item label="Purchase ID">{viewRecord.purchaseMasterId ?? '—'}</Descriptions.Item>
+                  <Descriptions.Item label="Status">
+                    <StatusBadge
+                      label={DEVICE_CLIENT_MAP_STATUS_LABELS[viewRecord.status]}
+                      colorCode={DEVICE_CLIENT_MAP_STATUS_COLORS[viewRecord.status]}
+                    />
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Transaction Date">{viewRecord.transDate || '—'}</Descriptions.Item>
+                  <Descriptions.Item label="Remarks" span={2}>{viewRecord.remarks || '—'}</Descriptions.Item>
+                </Descriptions>
+                <section aria-label="Mapped device serial numbers">
+                  <h3 className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    Devices ({viewDevices.length})
+                  </h3>
+                  <Table<DeviceOption>
+                    size="small"
+                    rowKey="id"
+                    columns={viewDeviceColumns}
+                    dataSource={viewDevices}
+                    loading={viewLoading}
+                    pagination={false}
+                    locale={{ emptyText: 'No devices are assigned to this mapping.' }}
+                  />
+                </section>
+              </>
+            ) : null}
+          </div>
+        )}
       </AppDrawer>
+
+      <Modal
+        open={approveConfirmOpen}
+        title={`Approve Device Client Mapping ${viewRecord?.id ?? ''}?`}
+        onCancel={() => {
+          if (!approveLoading) setApproveConfirmOpen(false);
+        }}
+        width={500}
+        zIndex={1100}
+        closable={!approveLoading}
+        footer={[
+          <Button
+            key="cancel"
+            disabled={approveLoading}
+            onClick={() => setApproveConfirmOpen(false)}
+            style={{ height: 38, borderRadius: 8, border: '1.5px solid #e5e7eb', background: '#fff', color: '#4b5563', fontWeight: 500 }}
+          >
+            Cancel
+          </Button>,
+          <Button
+            key="confirm"
+            loading={approveLoading}
+            onClick={handleApproveConfirmed}
+            style={{ height: 38, borderRadius: 8, border: '1.5px solid #52c41a', background: '#52c41a', color: '#fff', fontWeight: 600, boxShadow: '0 4px 8px rgba(82,196,26,0.2)' }}
+          >
+            Confirm Approve
+          </Button>,
+        ]}
+      >
+        Approve this device client mapping? Its status will change to Active.
+      </Modal>
 
       <Modal
         open={deleteConfirmOpen}

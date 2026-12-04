@@ -17,7 +17,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://scmdevice-api.himalayankasturi.com.np/api',
+        target: 'https://scmdevice-api.himalayankasturi.com.np/api',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },

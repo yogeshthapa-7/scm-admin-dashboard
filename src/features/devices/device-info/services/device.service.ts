@@ -13,7 +13,15 @@ export const CREATE_STATUS_CHANGE_URL = `${API_BASE_URL}/DeviceStatusChange/Crea
 function toItem(raw: any): DeviceItem {
   const statusId = raw?.deviceStatusId ?? raw?.DeviceStatusId ?? raw?.statusId ?? raw?.StatusId ?? 0;
   return {
-    id: raw?.id ?? raw?.Id ?? 0,
+    id: raw?.id
+      ?? raw?.Id
+      ?? raw?.deviceInfoId
+      ?? raw?.DeviceInfoId
+      ?? raw?.deviceInfoID
+      ?? raw?.DeviceInfoID
+      ?? raw?.deviceId
+      ?? raw?.DeviceId
+      ?? 0,
     purchaseMasterId: raw?.purchaseMasterId ?? raw?.PurchaseMasterId ?? 0,
     serialNo: raw?.serialNo ?? raw?.SerialNo ?? raw?.serialNumber ?? raw?.SerialNumber ?? '',
     deviceStatusId: statusId,

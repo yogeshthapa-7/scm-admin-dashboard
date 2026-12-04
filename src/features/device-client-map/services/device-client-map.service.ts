@@ -64,9 +64,22 @@ function toDeviceClientMap(rawValue: unknown): DeviceClientMapMasterItem {
   const normalizedStatus = typeof rawStatus === 'string'
     ? ({ active: 0, delete: 1, deleted: 1, approve: 2, approved: 2 } as Record<string, number>)[rawStatus.toLowerCase()]
     : Number(rawStatus);
-  const deviceInfoIds = Array.isArray(details)
-    ? details.map((detail) => toNumberId(field(asRecord(detail), 'deviceInfoId', 'DeviceInfoId')))
+  const deviceDetails = Array.isArray(details)
+    ? details.map((detail) => {
+        const detailRecord = asRecord(detail);
+        const deviceInfoId = toNumberId(field(detailRecord, 'deviceInfoId', 'DeviceInfoId'));
+        const serialNo = String(field(detailRecord, 'serialNo', 'SerialNo') ?? '').trim();
+        return {
+          id: deviceInfoId,
+          serialNo,
+          modelName: String(
+            field(detailRecord, 'modelName', 'ModelName', 'deviceModelName', 'DeviceModelName') ?? '',
+          ),
+          ...(serialNo ? {} : { lookupError: `Serial number was not returned for device ${deviceInfoId}` }),
+        };
+      })
     : [];
+  const deviceInfoIds = deviceDetails.map((device) => device.id);
   const deviceInfoIdsFromMaster = field(master, 'deviceInfoIds', 'DeviceInfoIds');
 
   return {
@@ -96,11 +109,18 @@ function toDeviceClientMap(rawValue: unknown): DeviceClientMapMasterItem {
       : Array.isArray(deviceInfoIdsFromMaster)
         ? deviceInfoIdsFromMaster.map(toNumberId)
         : [],
+    deviceDetails,
   };
 }
 
 function assertSuccessfulResponse(data: unknown, fallback: string): void {
-  if (isApiResponseFailed(data)) throw new Error(getApiMessage(data, fallback));
+  const record = asRecord(data);
+  const responseType = String(field(record, 'responseType', 'ResponseType') ?? '').toLowerCase();
+  const failed = field(record, 'success', 'Success') === false
+    || field(record, 'isSuccess', 'IsSuccess') === false
+    || responseType.includes('fail')
+    || responseType.includes('error');
+  if (isApiResponseFailed(data) || failed) throw new Error(getApiMessage(data, fallback));
 }
 
 export async function fetchDeviceClientMapRecords(): Promise<DeviceClientMapMasterItem[]> {
@@ -131,7 +151,9 @@ export async function saveDeviceClientMap(
     deviceClientMapMaster: {
       id: payload.id ?? 0,
       clientInfoId: Number(payload.clientInfoId),
-      transDate: payload.transDate ?? new Date().toISOString(),
+      transDate: payload.transDate
+        ? (payload.transDate.length === 10 ? `${payload.transDate}T00:00:00.000Z` : payload.transDate)
+        : new Date().toISOString(),
       status: payload.status,
       remarks: payload.remarks ?? '',
     },
@@ -175,3 +197,4 @@ export const fetchDeviceClientMapDevicesByPurchase = async (
     modelName: device.modelName ?? '',
   }));
 };
+

@@ -42,12 +42,14 @@ export interface DeviceClientMapMasterItem {
   purchaseMasterId?: number | string;
   deviceCount: number;
   deviceInfoIds?: (number | string)[];
+  deviceDetails?: DeviceOption[];
 }
 
 export interface DeviceOption {
   id: number | string;
   serialNo: string;
   modelName: string;
+  lookupError?: string;
 }
 
 export interface DeviceClientMapSavePayload {

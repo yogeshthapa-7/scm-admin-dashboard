@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Alert, Button, Empty, Form, Input, Select, Table, Typography } from 'antd';
+import NepaliDatePicker from '@/shared/components/common/nepaliDatePicker';
 import { Search, X } from 'lucide-react';
 import type { TableRowSelection } from 'antd/es/table/interface';
 import type { ClientInfoItem } from '@/features/client-info/types/client-info.types';
 import type { Purchase } from '@/features/purchases/types/purchase.types';
-import {
-  DEVICE_CLIENT_MAP_STATUS_OPTIONS,
-  type DeviceOption,
-} from './types/device-client-map.types';
+import type { DeviceOption } from './types/device-client-map.types';
 
 const { Text } = Typography;
 
@@ -65,8 +63,9 @@ export const DeviceClientMapForm = ({
   const selectedDevices = useMemo(
     () => selectedRowKeys.map((id) => devicesById.get(String(id)) ?? ({
       id,
-      serialNo: `Device`,
+      serialNo: '',
       modelName: '',
+      lookupError: 'Device details are unavailable. Reload the selected purchase.',
     })),
     [devicesById, selectedRowKeys],
   );
@@ -97,17 +96,13 @@ export const DeviceClientMapForm = ({
       title: 'Serial Number',
       dataIndex: 'serialNo',
       key: 'serialNo',
-      render: (serialNo: string) => (
-        <span className="font-medium text-slate-800 dark:text-slate-100">{serialNo || '—'}</span>
-      ),
-    },
-    {
-      title: 'Device Model',
-      dataIndex: 'modelName',
-      key: 'modelName',
-      width: 180,
-      render: (modelName: string) => (
-        <span className="text-slate-500 dark:text-slate-400">{modelName || '—'}</span>
+      render: (serialNo: string, record: DeviceOption) => (
+        <span className={record.lookupError
+          ? 'font-medium text-red-600 dark:text-red-400'
+          : 'font-medium text-slate-800 dark:text-slate-100'}
+        >
+          {record.lookupError ? 'Serial number unavailable' : serialNo || '—'}
+        </span>
       ),
     },
   ];
@@ -151,7 +146,19 @@ export const DeviceClientMapForm = ({
   return (
     <>
       <section aria-label="Mapping details" className="mb-5">
-        <div className="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div className="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <Form.Item
+            name="transDate"
+            label="Transaction Date"
+            rules={[{ required: true, message: 'Please select transaction date' }]}
+            className="!mb-0"
+          >
+            <NepaliDatePicker
+              returnEnglishDate
+              className="w-full h-[38px] rounded-[8px] border-[1.5px] border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-[#202a3d] dark:text-slate-100 dark:placeholder:text-slate-400"
+            />
+          </Form.Item>
+
           <Form.Item
             name="clientInfoId"
             label="Client"
@@ -221,9 +228,6 @@ export const DeviceClientMapForm = ({
               Select serial numbers to assign them to this client.
             </div>
           </div>
-          <Form.Item name="status" label="Status" className="!mb-0 w-full sm:w-44">
-            <Select options={DEVICE_CLIENT_MAP_STATUS_OPTIONS} className="w-full" />
-          </Form.Item>
         </div>
 
         {devicesError && (
@@ -236,6 +240,15 @@ export const DeviceClientMapForm = ({
             action={selectedPurchaseId ? (
               <Button size="small" onClick={() => onLoadDevices(selectedPurchaseId)}>Retry</Button>
             ) : undefined}
+          />
+        )}
+        {selectedDevices.some((device) => device.lookupError) && (
+          <Alert
+            className="mb-3"
+            type="error"
+            showIcon
+            message="Some selected device serial numbers are unavailable"
+            description="Reload the selected purchase before saving so every selected device can be identified."
           />
         )}
 
