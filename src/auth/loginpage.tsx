@@ -444,7 +444,7 @@ const handleLogin = async (values: LoginFormValues) => {
 
           <div className="mt-8 pt-6 border-t border-[#d8e4f5]">
             <p className="m-0 whitespace-nowrap text-[13px] font-medium text-[#17376c] text-center">
-              © {new Date().getFullYear()}. Device Management System
+              � {new Date().getFullYear()}. Device Management System
             </p>
           </div>
         </div>

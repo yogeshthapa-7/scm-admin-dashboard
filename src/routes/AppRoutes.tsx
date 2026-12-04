@@ -1,4 +1,4 @@
-﻿import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '@/shared/components/layout/DashboardLayout';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { DeviceStatus } from '@/features/devices/device-status/DeviceStatus';

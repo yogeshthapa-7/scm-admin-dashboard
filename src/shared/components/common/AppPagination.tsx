@@ -13,9 +13,9 @@ export interface AppPaginationProps extends Omit<PaginationProps, 'onChange'> {
 
 export const AppPagination: React.FC<AppPaginationProps> = ({
   current = 1,
-  pageSize = 12,
+  pageSize = 10,
   total = 0,
-  pageSizeOptions = [12, 24, 48],
+  pageSizeOptions = [10, 25, 50, 100],
   onChange,
   showSummary = true,
   ...props
@@ -24,6 +24,11 @@ export const AppPagination: React.FC<AppPaginationProps> = ({
   const end = Math.min(current * pageSize, total);
 
   const numericOptions = pageSizeOptions.map((opt) => Number(opt));
+  const allOptionValue = total > 0 ? total : 0;
+  const options = [
+    ...numericOptions.map((size) => ({ value: size, label: `${size}/Page` })),
+    ...(total > 0 ? [{ value: allOptionValue, label: 'All/Page' }] : []),
+  ];
 
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-[#171d2b]">
@@ -39,11 +44,8 @@ export const AppPagination: React.FC<AppPaginationProps> = ({
             size="small"
             value={pageSize}
             onChange={(newPageSize) => onChange?.(1, newPageSize)}
-            options={numericOptions.map((size) => ({
-              value: size,
-              label: size,
-            }))}
-            className="w-16 h-8 text-xs font-medium"
+            options={options}
+            className="w-24 h-8 text-xs font-medium"
             popupMatchSelectWidth={false}
           />
         </div>

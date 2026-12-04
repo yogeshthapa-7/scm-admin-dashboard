@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Card, Empty, Typography, theme } from 'antd';
 import Highcharts from 'highcharts';
 import type { InventoryChartPoint } from '@/mock-data';

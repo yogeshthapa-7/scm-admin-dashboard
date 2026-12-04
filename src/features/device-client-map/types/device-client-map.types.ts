@@ -49,6 +49,7 @@ export interface DeviceOption {
   id: number | string;
   serialNo: string;
   modelName: string;
+  statusName?: string;
   lookupError?: string;
 }
 

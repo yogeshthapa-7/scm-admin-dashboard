@@ -610,6 +610,19 @@ body.dark-mode .app-table-scroll .ant-table-body::-webkit-scrollbar-thumb:hover 
   font-weight: 600 !important;
 }
 
+.device-client-map-drawer .ant-select-single,
+.device-client-map-drawer .mapping-date-control {
+  height: 40px !important;
+  min-height: 40px !important;
+  box-sizing: border-box;
+}
+
+.device-client-map-drawer .ant-select-single .ant-select-selector {
+  height: 40px !important;
+  min-height: 40px !important;
+  align-items: center;
+}
+
 .dark .purchase-app-drawer .ndp-input__control {
   width: 100% !important;
   height: 38px !important;

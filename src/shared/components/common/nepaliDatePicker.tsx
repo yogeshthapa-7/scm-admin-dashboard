@@ -200,7 +200,7 @@ export default function NepaliDatePicker({
   };
 
   const displayValue = selectedBs
-    ? `${toNepaliNumerals(selectedBs.year)}/${toNepaliNumerals(padZero(selectedBs.month))}/${toNepaliNumerals(padZero(selectedBs.date))}`
+    ? `${selectedBs.year}/${padZero(selectedBs.month)}/${padZero(selectedBs.date)}`
     : '';
 
   const calendarContent = (

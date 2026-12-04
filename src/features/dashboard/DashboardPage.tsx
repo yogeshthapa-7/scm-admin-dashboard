@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Typography, Row, Col, Card, theme, Spin, Empty } from 'antd';
 import Highcharts from 'highcharts';
 import { Monitor, ShoppingCart, Building2, Users } from 'lucide-react';
@@ -216,7 +216,7 @@ export const DashboardPage = () => {
                 {branding.title}
               </Title>
               <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14 }}>
-                {greeting} — {today}
+                {greeting} � {today}
               </Text>
             </div>
           </div>
@@ -279,7 +279,7 @@ export const DashboardPage = () => {
                     color: isDark ? '#f1f5f9' : '#0f172a',
                   }}
                 >
-                  {loading ? '—' : card.value}
+                  {loading ? '�' : card.value}
                 </div>
               </div>
             </div>

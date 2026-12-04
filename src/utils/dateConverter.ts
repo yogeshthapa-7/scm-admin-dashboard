@@ -22,7 +22,7 @@ export const toNepaliDate = (englishDate: string): string => {
 export const formatDisplayDate = (englishDate: string): string => {
   const date = parseEnglishDate(englishDate);
   if (!date) return englishDate;
-  return formatNepaliDate(toBS(date), 'YYYY/MM/DD', 'ne');
+  return formatNepaliDate(toBS(date), 'YYYY/MM/DD', 'en');
 };
 
 export const parseDisplayDate = (nepaliDate: string): string => {

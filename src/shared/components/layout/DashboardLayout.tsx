@@ -1,4 +1,4 @@
-﻿import { Breadcrumb, Layout } from 'antd';
+import { Breadcrumb, Layout } from 'antd';
 import { Link, Outlet, Navigate, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';

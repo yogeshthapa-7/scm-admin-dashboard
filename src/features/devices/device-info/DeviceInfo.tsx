@@ -21,7 +21,7 @@ export const DeviceInfo = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [serialSearch, setSerialSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+  const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -292,15 +292,7 @@ export const DeviceInfo = () => {
             onClick={() => { setEditing(record); setDrawerOpen(true); }}
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-3.5 py-1 rounded-md text-xs shadow-sm"
           >
-            Edit
-          </Button>
-          <Button
-            danger
-            size="small"
-            onClick={() => setDeleteTarget(record)}
-            className="font-medium px-3.5 py-1 rounded-md text-xs"
-          >
-            Delete
+            Change Status
           </Button>
         </Space>
       ),

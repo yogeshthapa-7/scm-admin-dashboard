@@ -93,7 +93,7 @@ const STATUS_STYLES: Record<PurchaseStatus, { background: string; color: string;
 };
 
 function generateSerialNumber(prefix: string, padding: number, number: number) {
-  return `${prefix}-${String(number).padStart(padding, '0')}`;
+  return `${prefix}${String(number).padStart(padding, '0')}`;
 }
 
 function getNextSnStart(
@@ -126,7 +126,7 @@ export const PurchaseRecord = () => {
   const [companyInfo, setCompanyInfo] = useState<CompanyInfoItem | null>(null);
   const [deviceModels, setDeviceModels] = useState<DeviceModelItem[]>([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+  const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
 
@@ -572,7 +572,7 @@ export const PurchaseRecord = () => {
       <PageToolbarCard
         searchPlaceholder="Search reference number, model, or SN..."
         searchValue={searchDraft}
-        onSearchChange={(val) => setSearchDraft(val)}
+        onSearchChange={(val) => { setSearchDraft(val); setSearch(val); }}
         onSearch={() => {
           setSearch(searchDraft);
           setPage(1);
@@ -638,7 +638,6 @@ export const PurchaseRecord = () => {
             key: 'refNo',
             width: 140,
             align: 'center',
-            sorter: (a, b) => a.refNo.localeCompare(b.refNo),
             render: (text: string, record: Purchase) => (
               <span
                 onClick={() => {
@@ -657,7 +656,6 @@ export const PurchaseRecord = () => {
             key: 'trnDate',
             width: 140,
             align: 'center',
-            sorter: (a, b) => a.trnDate.localeCompare(b.trnDate),
             render: (text: string) => (
               <span className="text-black dark:text-slate-100 font-normal">{formatDisplayDate(text)}</span>
             ),
@@ -668,7 +666,6 @@ export const PurchaseRecord = () => {
             key: 'make',
             width: 130,
             align: 'center',
-            sorter: (a, b) => a.make.localeCompare(b.make),
             render: (text: string) => (
               <span className="text-black dark:text-slate-100 font-medium">{text}</span>
             ),
@@ -679,7 +676,6 @@ export const PurchaseRecord = () => {
             key: 'deviceModel',
             width: 140,
             align: 'center',
-            sorter: (a, b) => a.deviceModel.localeCompare(b.deviceModel),
             render: (text: string) => (
               <span className="text-black dark:text-slate-100">{text}</span>
             ),
@@ -690,7 +686,6 @@ export const PurchaseRecord = () => {
             key: 'snPrefix',
             width: 150,
             align: 'center',
-            sorter: (a, b) => a.snPrefix.localeCompare(b.snPrefix),
             render: (text: string, record: Purchase) => (
               <span className="text-black dark:text-slate-100">
                 {text?.trim()
@@ -715,7 +710,6 @@ export const PurchaseRecord = () => {
             key: 'status',
             width: 130,
             align: 'center',
-            sorter: (a, b) => a.status - b.status,
             render: (status: PurchaseStatus) => (
               <StatusBadge status={STATUS_LABELS[status] || status} />
             ),
@@ -882,7 +876,7 @@ export const PurchaseRecord = () => {
                     >
                       Reject
                     </Button>
-                    <Button
+                    {/* <Button
                       onClick={() => {
                         setShowVoidForm(true);
                         setShowRejectForm(false);
@@ -900,12 +894,12 @@ export const PurchaseRecord = () => {
                       }}
                     >
                       Void
-                    </Button>
+                    </Button> */}
                   </>
                 )}
                 {viewingPurchase.status === 1 && !showGenerateForm && (
                   <Button
-                    onClick={() => setShowGenerateForm(true)}
+                    onClick={() => { setShowGenerateForm(true); setShowRejectForm(false); }}
                     icon={<RefreshCw size={14} />}
                     style={{
                       height: 32,
@@ -942,7 +936,7 @@ export const PurchaseRecord = () => {
                     },
                     {
                       label: 'Serial Configuration',
-                      value: `${viewingPurchase.snPrefix} · ${viewingPurchase.snPadding} digits`,
+                      value: `${viewingPurchase.snPrefix} ${viewingPurchase.snPadding} digits`,
                       wide: false,
                     },
                     {
@@ -1128,7 +1122,7 @@ export const PurchaseRecord = () => {
                     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
                       <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{isSingle ? 'Serial format' : 'Last serial'}</p>
                       <p className="mt-1 break-all font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
-                        {isSingle ? `${viewingPurchase.snPrefix} · ${viewingPurchase.snPadding} digits` : last}
+                        {isSingle ? `${viewingPurchase.snPrefix} ${viewingPurchase.snPadding} digits` : last}
                       </p>
                     </div>
                   </div>

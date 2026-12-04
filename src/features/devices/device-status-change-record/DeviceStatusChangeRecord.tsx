@@ -34,7 +34,7 @@ export const DeviceStatusChangeRecord = () => {
 
   const [records, setRecords] = useState<DeviceStatusChangeRecordType[]>([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+  const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');

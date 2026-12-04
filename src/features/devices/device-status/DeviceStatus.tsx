@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Modal, Space, message } from 'antd';
 import { Plus } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
@@ -19,11 +19,12 @@ export const DeviceStatus = () => {
   const [editingStatus, setEditingStatus] = useState<DeviceStatusItem | null>(null);
   const [statuses, setStatuses] = useState<DeviceStatusItem[]>([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+  const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState('');
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadData = useCallback(async (targetPage: number, size: number, query: string) => {
     try {
@@ -182,8 +183,14 @@ export const DeviceStatus = () => {
       <PageToolbarCard
         searchPlaceholder="Search status name or code..."
         searchValue={search}
-        onSearchChange={(val) => setSearch(val)}
+        onSearchChange={(val) => {
+          setSearch(val);
+          setPage(1);
+          if (searchTimer.current) clearTimeout(searchTimer.current);
+          searchTimer.current = setTimeout(() => void loadData(1, pageSize, val), 400);
+        }}
         onSearch={() => {
+          if (searchTimer.current) clearTimeout(searchTimer.current);
           setPage(1);
           void loadData(1, pageSize, search);
         }}

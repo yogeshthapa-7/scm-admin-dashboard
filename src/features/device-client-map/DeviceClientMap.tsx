@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Descriptions, Modal, Space, Table, message } from 'antd';
 import { CheckCircle2, Plus } from 'lucide-react';
-import { todayEnglish } from '@/utils/dateConverter';
+import { todayEnglish, formatDisplayDate } from '@/utils/dateConverter';
 import { useTheme } from '@/context/ThemeContext';
 import { AppDrawer, AppTable, StatusBadge, PageHeaderCard, PageToolbarCard } from '@/shared/components/common';
 import type { ClientInfoItem } from '@/features/client-info/types/client-info.types';
@@ -54,6 +54,8 @@ export const DeviceClientMap = () => {
   const [viewDeviceErrors, setViewDeviceErrors] = useState<string[]>([]);
   const [viewLoading, setViewLoading] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<(number | string)[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [clients, setClients] = useState<ClientInfoItem[]>([]);
   const [clientsLoading, setClientsLoading] = useState(false);
@@ -169,6 +171,11 @@ export const DeviceClientMap = () => {
     );
   }, [records, search, clients]);
 
+  const paged = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, page, pageSize]);
+
   const closeDrawer = () => {
     deviceRequestId.current += 1;
     viewRequestId.current += 1;
@@ -195,7 +202,7 @@ export const DeviceClientMap = () => {
         ...record,
         ...fullRecord,
         clientName: fullRecord.clientName || client?.fullName || record.clientName,
-        clientType: fullRecord.clientType || client?.clientType || record.clientType,
+        clientType: client?.clientType || fullRecord.clientType || record.clientType,
       };
       setViewRecord(enrichedRecord);
       const items = fullRecord.deviceDetails ?? [];
@@ -333,8 +340,6 @@ export const DeviceClientMap = () => {
       dataIndex: 'clientName',
       key: 'clientName',
       width: 220,
-      sorter: (a: DeviceClientMapMasterItem, b: DeviceClientMapMasterItem) =>
-        a.clientName.localeCompare(b.clientName),
       render: (text: string) => (
         <span className="font-semibold text-black dark:text-slate-100">{text}</span>
       ),
@@ -410,11 +415,12 @@ export const DeviceClientMap = () => {
     },
   ];
 
-  const viewDeviceColumns = [
+const viewDeviceColumns = [
     {
       title: 'Serial Number',
       dataIndex: 'serialNo',
       key: 'serialNo',
+      align: 'center' as const,
       render: (serialNo: string, device: DeviceOption) => (
         <span className={device.lookupError
           ? 'font-medium text-red-600 dark:text-red-400'
@@ -445,8 +451,8 @@ export const DeviceClientMap = () => {
       <PageToolbarCard
         searchPlaceholder="Search client, type, or remarks..."
         searchValue={searchDraft}
-        onSearchChange={(val) => setSearchDraft(val)}
-        onSearch={() => setSearch(searchDraft)}
+         onSearchChange={(val) => { setSearchDraft(val); setSearch(val); }}
+         onSearch={() => setSearch(searchDraft)}
         showFilterButton={false}
       />
 
@@ -454,11 +460,17 @@ export const DeviceClientMap = () => {
         sectionTitle="Device Client Mapping Records"
         className="company-table"
         columns={columns}
-        dataSource={filtered}
+        dataSource={paged}
         rowKey="id"
         loading={recordsLoading}
         emptyDescription="No device client mappings found. Click Add Mapping to create one."
         pagination={false}
+        serverPagination={{
+          current: page,
+          pageSize,
+          total: filtered.length,
+          onChange: (p, ps) => { setPage(p); setPageSize(ps); },
+        }}
         scroll={{ x: 'max-content' }}
       />
 
@@ -467,7 +479,8 @@ export const DeviceClientMap = () => {
         onClose={closeDrawer}
         title={drawerMode === 'view' ? 'Device Client Mapping Details' : 'Add Device Client Mapping'}
         confirmText="Save Mapping"
-        width="min(1180px, 96vw)"
+        width={drawerMode === 'view' ? 'min(720px, 96vw)' : 'min(920px, 96vw)'}
+        rootClassName={drawerMode === 'create' ? 'device-client-map-drawer' : undefined}
         onSave={drawerMode === 'create' ? handleSaveMapping : async () => undefined}
         initialValues={drawerMode === 'create' ? { transDate: todayEnglish() } : undefined}
         hideFormActions={drawerMode === 'view'}
@@ -517,17 +530,15 @@ export const DeviceClientMap = () => {
             ) : viewRecord ? (
               <>
                 <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
-                  <Descriptions.Item label="Mapping ID">{viewRecord.id}</Descriptions.Item>
                   <Descriptions.Item label="Client">{viewRecord.clientName || 'Unknown'}</Descriptions.Item>
                   <Descriptions.Item label="Client Type">{viewRecord.clientType || '—'}</Descriptions.Item>
-                  <Descriptions.Item label="Purchase ID">{viewRecord.purchaseMasterId ?? '—'}</Descriptions.Item>
                   <Descriptions.Item label="Status">
                     <StatusBadge
                       label={DEVICE_CLIENT_MAP_STATUS_LABELS[viewRecord.status]}
                       colorCode={DEVICE_CLIENT_MAP_STATUS_COLORS[viewRecord.status]}
                     />
                   </Descriptions.Item>
-                  <Descriptions.Item label="Transaction Date">{viewRecord.transDate || '—'}</Descriptions.Item>
+                  <Descriptions.Item label="Transaction Date">{formatDisplayDate(viewRecord.transDate || '') || '—'}</Descriptions.Item>
                   <Descriptions.Item label="Remarks" span={2}>{viewRecord.remarks || '—'}</Descriptions.Item>
                 </Descriptions>
                 <section aria-label="Mapped device serial numbers">

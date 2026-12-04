@@ -186,15 +186,41 @@ export const fetchDeviceClientMapPurchases = async (): Promise<Purchase[]> => {
 export const fetchDeviceClientMapDevicesByPurchase = async (
   purchaseMasterId: number | string,
 ): Promise<DeviceOption[]> => {
-  const result = await fetchDevices({
-    start: 0,
-    length: 1000,
-    purchaseMasterId,
-  });
-  return result.items.map((device) => ({
-    id: device.id,
-    serialNo: device.serialNo,
-    modelName: device.modelName ?? '',
-  }));
+  const pageSize = 100;
+  const devicesById = new Map<string, DeviceOption>();
+  let start = 0;
+
+  while (true) {
+    const result = await fetchDevices({
+      start,
+      length: pageSize,
+      purchaseMasterId,
+    });
+
+    if (result.items.length === 0) break;
+
+    let addedCount = 0;
+    for (const device of result.items) {
+      const id = String(device.id);
+      if (!devicesById.has(id)) {
+        devicesById.set(id, {
+          id: device.id,
+          serialNo: device.serialNo,
+          modelName: device.modelName ?? '',
+          statusName: device.statusName,
+        });
+        addedCount += 1;
+      }
+    }
+
+    if (addedCount === 0) {
+      throw new Error('Device list pagination did not return any new devices.');
+    }
+
+    if (result.items.length < pageSize) break;
+    start += pageSize;
+  }
+
+  return [...devicesById.values()];
 };
 

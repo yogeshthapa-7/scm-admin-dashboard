@@ -1,4 +1,4 @@
-﻿import { Layout, Menu, ConfigProvider, Drawer } from 'antd';
+import { Layout, Menu, ConfigProvider, Drawer } from 'antd';
 import {
   LayoutDashboard,
   Building2,

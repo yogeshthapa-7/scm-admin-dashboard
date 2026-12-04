@@ -1,4 +1,4 @@
-﻿import { List, Typography } from 'antd';
+import { List, Typography } from 'antd';
 import type { DashboardRecentActivity } from '@/features/dashboard/types/dashboard.types';
 
 interface RecentActivitiesProps {

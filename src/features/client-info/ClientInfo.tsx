@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Form, Input, Modal, Select, Space, message } from 'antd';
 import { Plus } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
@@ -20,7 +20,7 @@ export const ClientInfo = () => {
   const [search, setSearch] = useState('');
   const [searchDraft, setSearchDraft] = useState('');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+  const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
 
   const loadData = useCallback(async (targetPage: number, size: number, query: string) => {
@@ -106,7 +106,6 @@ export const ClientInfo = () => {
       dataIndex: 'fullName',
       key: 'fullName',
       width: 200,
-      sorter: (a: ClientInfoItem, b: ClientInfoItem) => String(a.fullName || '').localeCompare(String(b.fullName || '')),
       render: (text: string, record: ClientInfoItem) => (
         <span
           onClick={() => void handleEditClient(record)}
@@ -121,7 +120,6 @@ export const ClientInfo = () => {
       dataIndex: 'email',
       key: 'email',
       width: 200,
-      sorter: (a: ClientInfoItem, b: ClientInfoItem) => String(a.email || '').localeCompare(String(b.email || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100">{text}</span>,
     },
     {
@@ -129,7 +127,6 @@ export const ClientInfo = () => {
       dataIndex: 'contactNo',
       key: 'contactNo',
       width: 150,
-      sorter: (a: ClientInfoItem, b: ClientInfoItem) => String(a.contactNo || '').localeCompare(String(b.contactNo || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100">{text}</span>,
     },
     {
@@ -137,7 +134,6 @@ export const ClientInfo = () => {
       dataIndex: 'address',
       key: 'address',
       width: 180,
-      sorter: (a: ClientInfoItem, b: ClientInfoItem) => String(a.address || '').localeCompare(String(b.address || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100">{text}</span>,
     },
     {
@@ -145,7 +141,6 @@ export const ClientInfo = () => {
       dataIndex: 'focalPerson',
       key: 'focalPerson',
       width: 160,
-      sorter: (a: ClientInfoItem, b: ClientInfoItem) => String(a.focalPerson || '').localeCompare(String(b.focalPerson || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100">{text}</span>,
     },
     {
@@ -153,7 +148,6 @@ export const ClientInfo = () => {
       dataIndex: 'focalContactNo',
       key: 'focalContactNo',
       width: 160,
-      sorter: (a: ClientInfoItem, b: ClientInfoItem) => String(a.focalContactNo || '').localeCompare(String(b.focalContactNo || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100">{text}</span>,
     },
     {
@@ -161,7 +155,6 @@ export const ClientInfo = () => {
       dataIndex: 'clientType',
       key: 'clientType',
       width: 140,
-      sorter: (a: ClientInfoItem, b: ClientInfoItem) => String(a.clientType || '').localeCompare(String(b.clientType || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100 font-medium">{text}</span>,
     },
     {

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useMemo } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { Card, Typography, Row, Col, theme } from 'antd';
 import Highcharts from 'highcharts';
 type HighchartsOptions = Highcharts.Options;
@@ -242,7 +242,7 @@ export const ReportsPage = () => {
         </div>
       </Card>
 
-      {/* Stat cards — equal-width flex, generous vertical spacing */}
+      {/* Stat cards � equal-width flex, generous vertical spacing */}
       <div
         style={{
           display: 'flex',

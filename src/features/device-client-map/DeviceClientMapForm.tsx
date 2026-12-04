@@ -49,12 +49,19 @@ export const DeviceClientMapForm = ({
 
   const purchaseLoaded = selectedPurchaseId !== null
     && String(loadedPurchaseId ?? '') === selectedPurchaseId;
+  const orderedDevices = useMemo(
+    () => [...devices].sort((a, b) => (
+      a.serialNo.localeCompare(b.serialNo, undefined, { numeric: true, sensitivity: 'base' })
+      || String(a.id).localeCompare(String(b.id), undefined, { numeric: true })
+    )),
+    [devices],
+  );
   const filteredDevices = useMemo(() => {
     const query = deviceSearch.trim().toLowerCase();
     return query
-      ? devices.filter((device) => device.serialNo.toLowerCase().includes(query))
-      : devices;
-  }, [devices, deviceSearch]);
+      ? orderedDevices.filter((device) => device.serialNo.toLowerCase().includes(query))
+      : orderedDevices;
+  }, [orderedDevices, deviceSearch]);
 
   const devicesById = useMemo(
     () => new Map(devices.map((device) => [String(device.id), device])),
@@ -146,16 +153,16 @@ export const DeviceClientMapForm = ({
   return (
     <>
       <section aria-label="Mapping details" className="mb-5">
-        <div className="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.1fr)_auto]">
           <Form.Item
             name="transDate"
             label="Transaction Date"
             rules={[{ required: true, message: 'Please select transaction date' }]}
-            className="!mb-0"
+            className="!mb-0 min-w-0"
           >
             <NepaliDatePicker
               returnEnglishDate
-              className="w-full h-[38px] rounded-[8px] border-[1.5px] border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-[#202a3d] dark:text-slate-100 dark:placeholder:text-slate-400"
+              className="mapping-date-control h-10 w-full rounded-[8px] border-[1.5px] border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-[#202a3d] dark:text-slate-100 dark:placeholder:text-slate-400"
             />
           </Form.Item>
 
@@ -163,7 +170,7 @@ export const DeviceClientMapForm = ({
             name="clientInfoId"
             label="Client"
             rules={[{ required: true, message: 'Please select a client' }]}
-            className="!mb-0"
+            className="!mb-0 min-w-0"
           >
             <Select
               showSearch
@@ -172,14 +179,11 @@ export const DeviceClientMapForm = ({
               loading={clientsLoading}
               placeholder="Select client"
               options={clients.map((client) => ({ label: client.fullName, value: client.id }))}
-              className="w-full"
+              className="mapping-field-control w-full"
             />
           </Form.Item>
 
-          <div>
-            <label htmlFor="mapping-purchase" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">
-              Purchase ID
-            </label>
+          <Form.Item label="Reference No." className="!mb-0 min-w-0">
             <Select
               id="mapping-purchase"
               showSearch
@@ -190,7 +194,7 @@ export const DeviceClientMapForm = ({
               placeholder="Select a purchase"
               options={purchases.map((purchase) => ({
                 label: purchase.refNo?.trim()
-                  ? `Ref: ${purchase.refNo.trim()} - Purchase ID: ${purchase.id}`
+                  ? `Ref: ${purchase.refNo.trim()}`
                   : `Purchase ID: ${purchase.id}`,
                 value: String(purchase.id),
               }))}
@@ -200,9 +204,9 @@ export const DeviceClientMapForm = ({
                 setDeviceSearch('');
                 onPurchaseChange(nextId);
               }}
-              className="w-full"
+              className="mapping-field-control w-full"
             />
-          </div>
+          </Form.Item>
 
           <Button
             type="primary"
@@ -210,7 +214,7 @@ export const DeviceClientMapForm = ({
             loading={devicesLoading}
             disabled={!selectedPurchaseId || purchasesLoading}
             onClick={() => selectedPurchaseId && onLoadDevices(selectedPurchaseId)}
-            className="h-[38px] w-full md:w-auto"
+            className="h-10 w-full lg:mb-0 lg:w-auto lg:min-w-[132px]"
           >
             Load devices
           </Button>
@@ -252,12 +256,12 @@ export const DeviceClientMapForm = ({
           />
         )}
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
             {panelHeader(
               'Available Devices',
               purchaseLoaded ? devices.length : 0,
-              selectedPurchaseId ? `Purchase ID: ${selectedPurchaseId}` : 'No purchase selected',
+              selectedPurchaseId ? 'Selected purchase' : 'No purchase selected',
             )}
             {purchaseLoaded && (
               <Input
@@ -277,8 +281,10 @@ export const DeviceClientMapForm = ({
               dataSource={purchaseLoaded ? filteredDevices : []}
               rowSelection={rowSelection}
               loading={devicesLoading}
-              pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
-              scroll={{ y: 400, x: 'max-content' }}
+              pagination={purchaseLoaded && filteredDevices.length > 100
+                ? { pageSize: 100, showSizeChanger: false, position: ['bottomRight'] }
+                : false}
+              scroll={{ y: 360, x: 'max-content' }}
               locale={{
                 emptyText: (
                   <Empty
@@ -297,8 +303,8 @@ export const DeviceClientMapForm = ({
               rowKey="id"
               columns={selectedColumns}
               dataSource={selectedDevices}
-              pagination={{ pageSize: 6, showSizeChanger: false, hideOnSinglePage: true }}
-              scroll={{ y: 316, x: 'max-content' }}
+              pagination={{ pageSize: 100, showSizeChanger: false, hideOnSinglePage: true }}
+              scroll={{ y: 360, x: 'max-content' }}
               locale={{
                 emptyText: (
                   <Empty
@@ -308,6 +314,9 @@ export const DeviceClientMapForm = ({
                 ),
               }}
             />
+            <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+              Devices listed here will be included in this mapping. Use the remove button to exclude a device.
+            </p>
           </div>
         </div>
 

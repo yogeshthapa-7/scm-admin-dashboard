@@ -20,7 +20,7 @@ export const CompanyInfo = () => {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+  const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
 
   const loadData = useCallback(async (targetPage: number, size: number, query: string) => {
@@ -98,7 +98,6 @@ export const CompanyInfo = () => {
       dataIndex: 'fullName',
       key: 'fullName',
       width: 200,
-      sorter: (a: CompanyInfoItem, b: CompanyInfoItem) => String(a.fullName || '').localeCompare(String(b.fullName || '')),
       render: (text: string, record: CompanyInfoItem) => (
         <span
           onClick={() => handleEditCompany(record)}
@@ -113,7 +112,6 @@ export const CompanyInfo = () => {
       dataIndex: 'email',
       key: 'email',
       width: 200,
-      sorter: (a: CompanyInfoItem, b: CompanyInfoItem) => String(a.email || '').localeCompare(String(b.email || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100">{text}</span>,
     },
     {
@@ -121,7 +119,6 @@ export const CompanyInfo = () => {
       dataIndex: 'contactNo',
       key: 'contactNo',
       width: 150,
-      sorter: (a: CompanyInfoItem, b: CompanyInfoItem) => String(a.contactNo || '').localeCompare(String(b.contactNo || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100">{text}</span>,
     },
     {
@@ -129,7 +126,6 @@ export const CompanyInfo = () => {
       dataIndex: 'address',
       key: 'address',
       width: 200,
-      sorter: (a: CompanyInfoItem, b: CompanyInfoItem) => String(a.address || '').localeCompare(String(b.address || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100">{text}</span>,
     },
     {
@@ -137,7 +133,6 @@ export const CompanyInfo = () => {
       dataIndex: 'make',
       key: 'make',
       width: 130,
-      sorter: (a: CompanyInfoItem, b: CompanyInfoItem) => String(a.make || '').localeCompare(String(b.make || '')),
       render: (text: string) => <span className="text-black dark:text-slate-100 font-medium">{text}</span>,
     },
     {
