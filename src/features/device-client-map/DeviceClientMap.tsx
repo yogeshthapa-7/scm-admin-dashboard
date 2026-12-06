@@ -14,7 +14,6 @@ import {
   fetchDeviceClientMapClients,
   fetchDeviceClientMapPurchases,
   fetchDeviceClientMapDevicesByPurchase,
-  fetchDeviceClientMapAssignedDeviceIds,
   fetchDeviceClientMapRecords,
   saveDeviceClientMap,
 } from './services/device-client-map.service';
@@ -135,12 +134,9 @@ export const DeviceClientMap = () => {
     try {
       setDevicesLoading(true);
       setDevicesError(null);
-      const [items, assignedDeviceIds] = await Promise.all([
-        fetchDeviceClientMapDevicesByPurchase(purchaseMasterId),
-        fetchDeviceClientMapAssignedDeviceIds(),
-      ]);
+      const items = await fetchDeviceClientMapDevicesByPurchase(purchaseMasterId);
       if (requestId === deviceRequestId.current) {
-        setDevices(items.filter((device) => !assignedDeviceIds.has(String(device.id))));
+        setDevices(items);
         setLoadedPurchaseId(purchaseMasterId);
       }
     } catch (error) {

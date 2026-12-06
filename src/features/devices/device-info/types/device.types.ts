@@ -21,6 +21,7 @@ export interface DeviceStatusChangePayload {
 
 export interface FetchDevicesParams {
   purchaseMasterId?: number | string;
+  onlyUnmapped?: boolean;
   deviceStatusId?: number | string;
   serialNo?: string;
   start?: number;

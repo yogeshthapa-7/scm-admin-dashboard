@@ -46,7 +46,7 @@ function failed(payload: any): boolean {
 }
 
 export async function fetchDevices(params: FetchDevicesParams = {}): Promise<FetchDevicesResult> {
-  const requestBody: Record<string, any> = {
+  const requestBody = {
     draw: 1,
     start: params.start ?? 0,
     length: params.length ?? 12,
@@ -55,9 +55,15 @@ export async function fetchDevices(params: FetchDevicesParams = {}): Promise<Fet
     sortDirection: '',
   };
 
-  const url = params.purchaseMasterId != null
-    ? `${API_URL}?purchaseMasterId=${encodeURIComponent(String(params.purchaseMasterId))}`
-    : API_URL;
+  const query = new URLSearchParams();
+  if (params.purchaseMasterId != null) {
+    query.set('purchaseMasterId', String(params.purchaseMasterId));
+  }
+  if (params.onlyUnmapped) {
+    query.set('onlyUnmapped', 'true');
+  }
+  const queryString = query.toString();
+  const url = queryString ? `${API_URL}?${queryString}` : API_URL;
 
   const res = await api.post(
     url,

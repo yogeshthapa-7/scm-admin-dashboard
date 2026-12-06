@@ -91,17 +91,15 @@ function responseFailed(payload: any): boolean {
 }
 
 export async function fetchPurchases(params: FetchPurchasesParams = {}): Promise<FetchPurchasesResult> {
-  const requestBody: Record<string, any> = {
+  const requestBody = {
     draw: 1,
     start: params.start ?? 0,
     length: params.length ?? 12,
     searchValue: params.search ?? '',
     sortColumn: '',
     sortDirection: '',
+    ...(params.status != null && { Status: params.status }),
   };
-  if (params.status != null) requestBody.purchaseStatus = params.status;
-  if (params.fromDate != null) requestBody.fromDate = params.fromDate;
-  if (params.toDate != null) requestBody.toDate = params.toDate;
 
   const res = await api.post(
     API_URL,

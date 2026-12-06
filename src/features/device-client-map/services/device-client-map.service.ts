@@ -170,43 +170,6 @@ export async function fetchDeviceClientMapById(id: number | string): Promise<Dev
   return toDeviceClientMap(raw);
 }
 
-export async function fetchDeviceClientMapAssignedDeviceIds(): Promise<Set<string>> {
-  const records = await fetchDeviceClientMapRecords();
-  const assignedDeviceIds = new Set<string>();
-  const recordsNeedingDetails: DeviceClientMapMasterItem[] = [];
-
-  const addDeviceIds = (record: DeviceClientMapMasterItem) => {
-    const ids = [
-      ...(record.deviceInfoIds ?? []),
-      ...(record.deviceDetails ?? []).map((device) => device.id),
-    ];
-    ids.forEach((id) => assignedDeviceIds.add(String(id)));
-    return ids.length;
-  };
-
-  for (const record of records) {
-    if (record.status === 1) continue;
-
-    const deviceCount = addDeviceIds(record);
-    if (record.deviceCount > deviceCount && record.deviceCount > 0) {
-      recordsNeedingDetails.push(record);
-    }
-  }
-
-  const detailedRecords = await Promise.all(
-    recordsNeedingDetails.map((record) => fetchDeviceClientMapById(record.id)),
-  );
-
-  detailedRecords.forEach((record) => {
-    const deviceCount = addDeviceIds(record);
-    if (record.deviceCount > deviceCount && record.deviceCount > 0) {
-      throw new Error(`Could not verify every device assigned in mapping ${record.id}.`);
-    }
-  });
-
-  return assignedDeviceIds;
-}
-
 export async function saveDeviceClientMap(
   payload: DeviceClientMapSavePayload,
 ): Promise<{ success: boolean; message: string }> {
@@ -258,6 +221,7 @@ export const fetchDeviceClientMapDevicesByPurchase = async (
       start,
       length: pageSize,
       purchaseMasterId,
+      onlyUnmapped: true,
     });
 
     if (result.items.length === 0) break;
