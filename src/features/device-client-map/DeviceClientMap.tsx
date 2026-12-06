@@ -3,6 +3,7 @@ import { Alert, Button, Descriptions, Modal, Space, Table, message } from 'antd'
 import { CheckCircle2, Plus } from 'lucide-react';
 import { todayEnglish, formatDisplayDate } from '@/utils/dateConverter';
 import { useTheme } from '@/context/ThemeContext';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { AppDrawer, AppTable, StatusBadge, PageHeaderCard, PageToolbarCard } from '@/shared/components/common';
 import type { ClientInfoItem } from '@/features/client-info/types/client-info.types';
 import type { Purchase } from '@/features/purchases/types/purchase.types';
@@ -13,6 +14,7 @@ import {
   fetchDeviceClientMapClients,
   fetchDeviceClientMapPurchases,
   fetchDeviceClientMapDevicesByPurchase,
+  fetchDeviceClientMapAssignedDeviceIds,
   fetchDeviceClientMapRecords,
   saveDeviceClientMap,
 } from './services/device-client-map.service';
@@ -41,6 +43,7 @@ export const DeviceClientMap = () => {
   const [recordsLoading, setRecordsLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [searchDraft, setSearchDraft] = useState('');
+  const debouncedSearch = useDebouncedValue(searchDraft, 300);
   const [deleteTargetId, setDeleteTargetId] = useState<DeleteTargetId>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -56,6 +59,7 @@ export const DeviceClientMap = () => {
   const [selectedRowKeys, setSelectedRowKeys] = useState<(number | string)[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
 
   const [clients, setClients] = useState<ClientInfoItem[]>([]);
   const [clientsLoading, setClientsLoading] = useState(false);
@@ -68,10 +72,30 @@ export const DeviceClientMap = () => {
   const [loadedPurchaseId, setLoadedPurchaseId] = useState<number | string | null>(null);
   const deviceRequestId = useRef(0);
   const viewRequestId = useRef(0);
+  const searchRef = useRef(search);
+  searchRef.current = search;
 
-  const refreshRecords = useCallback(async () => {
-    setRecords(await fetchDeviceClientMapRecords());
+  const loadRecords = useCallback(async (searchQuery: string = searchRef.current) => {
+    setRecordsLoading(true);
+    try {
+      const result = await fetchDeviceClientMapRecords(searchQuery);
+      setRecords(result);
+      setTotal(result.length);
+    } catch (error) {
+      message.error(getErrorMessage(error, 'Failed to load device client mappings'));
+    } finally {
+      setRecordsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    setSearch(debouncedSearch);
+    setPage(1);
+  }, [debouncedSearch]);
+
+  useEffect(() => {
+    void loadRecords(debouncedSearch);
+  }, [loadRecords, debouncedSearch, page, pageSize]);
 
   useEffect(() => {
     let active = true;
@@ -106,33 +130,17 @@ export const DeviceClientMap = () => {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const loadRecords = async () => {
-      try {
-        setRecordsLoading(true);
-        const items = await fetchDeviceClientMapRecords();
-        if (active) setRecords(items);
-      } catch (error) {
-        if (active) message.error(getErrorMessage(error, 'Failed to load device client mappings'));
-      } finally {
-        if (active) setRecordsLoading(false);
-      }
-    };
-    void loadRecords();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const loadDevicesForPurchase = async (purchaseMasterId: number | string) => {
     const requestId = ++deviceRequestId.current;
     try {
       setDevicesLoading(true);
       setDevicesError(null);
-      const items = await fetchDeviceClientMapDevicesByPurchase(purchaseMasterId);
+      const [items, assignedDeviceIds] = await Promise.all([
+        fetchDeviceClientMapDevicesByPurchase(purchaseMasterId),
+        fetchDeviceClientMapAssignedDeviceIds(),
+      ]);
       if (requestId === deviceRequestId.current) {
-        setDevices(items);
+        setDevices(items.filter((device) => !assignedDeviceIds.has(String(device.id))));
         setLoadedPurchaseId(purchaseMasterId);
       }
     } catch (error) {
@@ -154,9 +162,8 @@ export const DeviceClientMap = () => {
     setSelectedRowKeys([]);
   };
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const recordsWithClientDetails = records.map((record) => {
+  const enrichedRecords = useMemo(() => {
+    return records.map((record) => {
       const client = clients.find((item) => String(item.id) === String(record.clientInfoId));
       return {
         ...record,
@@ -164,17 +171,7 @@ export const DeviceClientMap = () => {
         clientType: record.clientType || client?.clientType || '',
       };
     });
-    if (!q) return recordsWithClientDetails;
-    return recordsWithClientDetails.filter((r) =>
-      [r.clientName, r.clientType, r.remarks ?? '']
-        .some((v) => v.toLowerCase().includes(q)),
-    );
-  }, [records, search, clients]);
-
-  const paged = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return filtered.slice(start, start + pageSize);
-  }, [filtered, page, pageSize]);
+  }, [records, clients]);
 
   const closeDrawer = () => {
     deviceRequestId.current += 1;
@@ -226,11 +223,11 @@ export const DeviceClientMap = () => {
       setApproveLoading(true);
       const fullRecord = await fetchDeviceClientMapById(viewRecord.id);
       if (fullRecord.status !== 2) {
-        setApproveConfirmOpen(false);
-        setViewRecord((current) => current ? { ...current, status: fullRecord.status } : current);
-        await refreshRecords();
-        return;
-      }
+      setApproveConfirmOpen(false);
+      setViewRecord((current) => current ? { ...current, status: fullRecord.status } : current);
+      await loadRecords(search);
+      return;
+    }
 
       const result = await saveDeviceClientMap({
         id: fullRecord.id,
@@ -243,7 +240,7 @@ export const DeviceClientMap = () => {
 
       setApproveConfirmOpen(false);
       try {
-        await refreshRecords();
+        await loadRecords(search);
       } catch {
         message.error('Mapping approved, but the records list could not be refreshed');
       }
@@ -264,7 +261,7 @@ export const DeviceClientMap = () => {
     try {
       setDeleteLoading(true);
       await deleteDeviceClientMap(deleteTargetId);
-      await refreshRecords();
+      await loadRecords(search);
       setDeleteConfirmOpen(false);
       setDeleteTargetId(null);
       message.success('Mapping deleted');
@@ -323,7 +320,7 @@ export const DeviceClientMap = () => {
         remarks,
         details: selectedRowKeys.map((deviceInfoId) => ({ deviceInfoId })),
       });
-      await refreshRecords();
+      await loadRecords(search);
       message.success(result.message || 'Mapping created');
       setDrawerOpen(false);
       setSelectedRowKeys([]);
@@ -354,7 +351,7 @@ export const DeviceClientMap = () => {
       ),
     },
     {
-      title: '# Devices',
+      title: 'Devices Qty.',
       dataIndex: 'deviceCount',
       key: 'deviceCount',
       width: 110,
@@ -451,8 +448,10 @@ const viewDeviceColumns = [
       <PageToolbarCard
         searchPlaceholder="Search client, type, or remarks..."
         searchValue={searchDraft}
-         onSearchChange={(val) => { setSearchDraft(val); setSearch(val); }}
-         onSearch={() => setSearch(searchDraft)}
+        onSearchChange={(val) => { setSearchDraft(val); setSelectedRowKeys([]); }}
+        onSearch={() => {
+          // Search is handled via debouncedSearch effect
+        }}
         showFilterButton={false}
       />
 
@@ -460,7 +459,7 @@ const viewDeviceColumns = [
         sectionTitle="Device Client Mapping Records"
         className="company-table"
         columns={columns}
-        dataSource={paged}
+        dataSource={enrichedRecords}
         rowKey="id"
         loading={recordsLoading}
         emptyDescription="No device client mappings found. Click Add Mapping to create one."
@@ -468,7 +467,7 @@ const viewDeviceColumns = [
         serverPagination={{
           current: page,
           pageSize,
-          total: filtered.length,
+          total: total,
           onChange: (p, ps) => { setPage(p); setPageSize(ps); },
         }}
         scroll={{ x: 'max-content' }}

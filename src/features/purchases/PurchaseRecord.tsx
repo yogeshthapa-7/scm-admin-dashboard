@@ -17,8 +17,8 @@ import {
   Eye,
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { AppDrawer, AppTable, StatusBadge, PageHeaderCard, PageToolbarCard } from '@/shared/components/common';
-import NepaliDatePicker from '@/shared/components/common/nepaliDatePicker';
 import { PurchaseForm } from './purchaseform';
 import {
   approvePurchase,
@@ -160,13 +160,8 @@ export const PurchaseRecord = () => {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | '0' | '1' | '2' | '3' | '4'>('all');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
   const [searchDraft, setSearchDraft] = useState('');
-  const [statusDraft, setStatusDraft] = useState<'all' | '0' | '1' | '2' | '3' | '4'>('all');
-  const [fromDateDraft, setFromDateDraft] = useState('');
-  const [toDateDraft, setToDateDraft] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const debouncedSearch = useDebouncedValue(searchDraft, 300);
   const [formOpen, setFormOpen] = useState(false);
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
   const [viewingPurchase, setViewingPurchase] = useState<Purchase | null>(null);
@@ -248,14 +243,17 @@ export const PurchaseRecord = () => {
     generatedDevicesReloadKey,
   ]);
 
+useEffect(() => {
+    setSearch(debouncedSearch);
+    setPage(1);
+  }, [debouncedSearch]);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     fetchPurchases({
       search,
       status: statusFilter === 'all' ? undefined : statusFilter,
-      fromDate: fromDate || undefined,
-      toDate: toDate || undefined,
       start: (page - 1) * pageSize,
       length: pageSize,
     }).then((result) => {
@@ -268,7 +266,7 @@ export const PurchaseRecord = () => {
       if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [search, statusFilter, fromDate, toDate, page, pageSize]);
+  }, [search, statusFilter, page, pageSize]);
 
   const enrichedPurchases = useMemo(
     () => purchases.map((purchase) => {
@@ -347,8 +345,6 @@ export const PurchaseRecord = () => {
     const refreshed = await fetchPurchases({
       search,
       status: statusFilter === 'all' ? undefined : statusFilter,
-      fromDate: fromDate || undefined,
-      toDate: toDate || undefined,
       start: (page - 1) * pageSize,
       length: pageSize,
     });
@@ -572,59 +568,26 @@ export const PurchaseRecord = () => {
       <PageToolbarCard
         searchPlaceholder="Search reference number, model, or SN..."
         searchValue={searchDraft}
-        onSearchChange={(val) => { setSearchDraft(val); setSearch(val); }}
+        onSearchChange={(val) => setSearchDraft(val)}
         onSearch={() => {
           setSearch(searchDraft);
           setPage(1);
         }}
-        showFilterButton={true}
-        filtersOpen={filtersOpen}
-        onToggleFilters={() => setFiltersOpen(!filtersOpen)}
-        filterContent={
-          <div className="purchase-filter-controls flex flex-wrap items-end gap-3">
-            <Select
-              value={statusDraft}
-              onChange={(value) => setStatusDraft(value)}
-              style={{ width: 160 }}
-              className="purchase-filter-status h-9"
-              options={[
-                { value: 'all', label: 'All Status' },
-                { value: '2', label: 'Draft' },
-                { value: '1', label: 'Approved' },
-                { value: '3', label: 'Generated' },
-                { value: '4', label: 'Rejected' },
-              ]}
-            />
-            <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
-              <label className="purchase-filter-date-label flex flex-col gap-1 text-xs font-medium">
-                From
-                <NepaliDatePicker className="purchase-filter-date-input" value={fromDateDraft} returnEnglishDate placeholder="From date" onChange={(value) => setFromDateDraft(value)} />
-              </label>
-              <label className="purchase-filter-date-label flex flex-col gap-1 text-xs font-medium">
-                To
-                <NepaliDatePicker className="purchase-filter-date-input" value={toDateDraft} returnEnglishDate placeholder="To date" onChange={(value) => setToDateDraft(value)} />
-              </label>
-            </div>
-            <Button
-              type="primary"
-              onClick={() => {
-                setSearch(searchDraft); setStatusFilter(statusDraft); setFromDate(fromDateDraft); setToDate(toDateDraft); setPage(1);
-              }}
-              className="bg-blue-600 hover:bg-blue-700 h-9 font-medium"
-            >
-              Filter
-            </Button>
-            <Button
-              onClick={() => {
-                setSearchDraft(''); setStatusDraft('all'); setFromDateDraft(''); setToDateDraft('');
-                setSearch(''); setStatusFilter('all'); setFromDate(''); setToDate(''); setPage(1);
-              }}
-              icon={<RefreshCw size={15} />}
-              className="h-9"
-            >
-              Clear
-            </Button>
-          </div>
+        showFilterButton={false}
+        filtersOpen={false}
+        extra={
+          <Select
+            value={statusFilter}
+            onChange={(value) => { setStatusFilter(value); setPage(1); }}
+            style={{ width: 160 }}
+            options={[
+              { value: 'all', label: 'All Status' },
+              { value: '2', label: 'Draft' },
+              { value: '1', label: 'Approved' },
+              { value: '3', label: 'Generated' },
+              { value: '4', label: 'Rejected' },
+            ]}
+          />
         }
       />
 

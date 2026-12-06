@@ -99,7 +99,7 @@ export async function fetchPurchases(params: FetchPurchasesParams = {}): Promise
     sortColumn: '',
     sortDirection: '',
   };
-  if (params.status != null) requestBody.status = params.status;
+  if (params.status != null) requestBody.purchaseStatus = params.status;
   if (params.fromDate != null) requestBody.fromDate = params.fromDate;
   if (params.toDate != null) requestBody.toDate = params.toDate;
 

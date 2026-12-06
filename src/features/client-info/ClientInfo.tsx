@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Button, Form, Input, Modal, Select, Space, message } from 'antd';
 import { Plus } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
@@ -19,6 +20,7 @@ export const ClientInfo = () => {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [searchDraft, setSearchDraft] = useState('');
+  const debouncedSearch = useDebouncedValue(searchDraft, 300);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
@@ -39,8 +41,8 @@ export const ClientInfo = () => {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    void loadData(page, pageSize, search);
-  }, [loadData, page, pageSize, search]);
+    void loadData(page, pageSize, debouncedSearch);
+  }, [loadData, page, pageSize, debouncedSearch]);
 
   const handleSaveClient = async (values: Record<string, unknown>) => {
     const payload: ClientInfoItem = {

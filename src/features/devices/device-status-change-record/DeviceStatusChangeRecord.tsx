@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from 'react';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useSearchParams } from 'react-router-dom';
 import { Button, message } from 'antd';
 import { RefreshCw } from 'lucide-react';
@@ -38,6 +39,8 @@ export const DeviceStatusChangeRecord = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [searchDraft, setSearchDraft] = useState('');
+  const debouncedSearch = useDebouncedValue(searchDraft, 300);
 
   const [viewDrawerOpen, setViewDrawerOpen] = useState(false);
   const [viewTarget, setViewTarget] = useState<DeviceStatusChangeRecordType | null>(null);
@@ -58,10 +61,14 @@ export const DeviceStatusChangeRecord = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, deviceInfoId]);
+  }, [page, pageSize, deviceInfoId, search]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setSearch(debouncedSearch);
+    setPage(1);
+  }, [debouncedSearch]);
+
+  useEffect(() => {
     void loadRecords();
   }, [loadRecords, page, pageSize]);
 
@@ -166,11 +173,10 @@ export const DeviceStatusChangeRecord = () => {
 
       <PageToolbarCard
         searchPlaceholder="Search narration, status, or changed by..."
-        searchValue={search}
-        onSearchChange={(val) => setSearch(val)}
+        searchValue={searchDraft}
+        onSearchChange={(val) => setSearchDraft(val)}
         onSearch={() => {
-          setPage(1);
-          void loadRecords();
+          // Search is handled via debouncedSearch effect
         }}
       />
 

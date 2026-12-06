@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Button, Form, Input, Modal, Space, message } from 'antd';
 import { Plus } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
@@ -22,6 +23,7 @@ export const DeviceModel = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
 
   const loadData = useCallback(async (targetPage: number, size: number, query: string) => {
     try {
@@ -39,8 +41,8 @@ export const DeviceModel = () => {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    void loadData(page, pageSize, search);
-  }, [loadData, page, pageSize]);
+    void loadData(page, pageSize, debouncedSearch);
+  }, [loadData, page, pageSize, debouncedSearch]);
 
   const handleSaveModel = async (values: Record<string, unknown>) => {
     const payload: DeviceModelItem = {

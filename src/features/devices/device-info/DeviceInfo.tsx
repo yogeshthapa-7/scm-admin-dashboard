@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type Key } from 'react';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Button, Form, Input, Modal, Select, Space, message } from 'antd';
 import { RefreshCw } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
@@ -20,6 +21,7 @@ export const DeviceInfo = () => {
   const [purchaseFilter, setPurchaseFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [serialSearch, setSerialSearch] = useState('');
+  const debouncedSerialSearch = useDebouncedValue(serialSearch, 300);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
@@ -61,8 +63,8 @@ export const DeviceInfo = () => {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    void loadDevices(serialSearch);
-  }, [loadDevices, page, pageSize, purchaseFilter, statusFilter]);
+    void loadDevices(debouncedSerialSearch);
+  }, [loadDevices, page, pageSize, purchaseFilter, statusFilter, debouncedSerialSearch]);
 
   useEffect(() => {
     Promise.all([fetchPurchases({ length: 999 }), fetchDeviceStatus({ length: 999 })])

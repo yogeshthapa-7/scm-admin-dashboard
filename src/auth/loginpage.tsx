@@ -14,6 +14,9 @@ import { login } from "./services/login.service";
 import { clearLegacyCredentialStorage } from "./services/auth-session";
 // import type { LoginPayload } from "./types/auth.types";
 
+// Storage key for remembered username
+// const REMEMBERED_USERNAME_KEY = 'remembered_username';
+
 interface LoginFormValues {
   userName: string;
   password: string;
@@ -55,7 +58,16 @@ const LoginPage = ({ onLogin }: LoginPageProps) => {
 
   const isLogin = true;
 
-const handleLogin = async (values: LoginFormValues) => {
+  // Load remembered username on mount
+  // useEffect(() => {
+  //   const storedRememberMe = localStorage.getItem('remember_me');
+  //   const storedUsername = localStorage.getItem(REMEMBERED_USERNAME_KEY);
+  //   if (storedRememberMe === 'true' && storedUsername) {
+  //     loginForm.setFieldsValue({ userName: storedUsername, remember: true });
+  //   }
+  // }, [loginForm]);
+
+  const handleLogin = async (values: LoginFormValues) => {
   try {
     setLoading(true);
 
@@ -89,6 +101,12 @@ const handleLogin = async (values: LoginFormValues) => {
       recaptchaToken: token,
     });
       if (result.success) {
+        // Save username for "Remember Me" on next visit
+        // if (values.remember) {
+        //   localStorage.setItem(REMEMBERED_USERNAME_KEY, values.userName);
+        // } else {
+        //   localStorage.removeItem(REMEMBERED_USERNAME_KEY);
+        // }
         message.success(
           `Login successful! Welcome back, ${result.user?.name || result.user?.username || values.userName}.`
         );

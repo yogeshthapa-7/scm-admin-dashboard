@@ -123,17 +123,43 @@ function assertSuccessfulResponse(data: unknown, fallback: string): void {
   if (isApiResponseFailed(data) || failed) throw new Error(getApiMessage(data, fallback));
 }
 
-export async function fetchDeviceClientMapRecords(): Promise<DeviceClientMapMasterItem[]> {
-  const response = await api.post(LIST_URL, {
-    draw: 1,
-    start: 0,
-    length: 1000,
-    searchValue: '',
-    sortColumn: '',
-    sortDirection: '',
-  });
-  assertSuccessfulResponse(response.data, 'Failed to load device client mappings');
-  return extractItems(response.data).map(toDeviceClientMap);
+export async function fetchDeviceClientMapRecords(searchValue: string = ''): Promise<DeviceClientMapMasterItem[]> {
+  const pageSize = 100;
+  const recordsById = new Map<string, DeviceClientMapMasterItem>();
+  let start = 0;
+
+  while (true) {
+    const response = await api.post(LIST_URL, {
+      draw: 1,
+      start,
+      length: pageSize,
+      searchValue: searchValue.trim(),
+      sortColumn: '',
+      sortDirection: '',
+    });
+    assertSuccessfulResponse(response.data, 'Failed to load device client mappings');
+    const page = extractItems(response.data).map(toDeviceClientMap);
+
+    if (page.length === 0) break;
+
+    let addedCount = 0;
+    for (const record of page) {
+      const id = String(record.id);
+      if (!recordsById.has(id)) {
+        recordsById.set(id, record);
+        addedCount += 1;
+      }
+    }
+
+    if (addedCount === 0) {
+      throw new Error('Device client mapping pagination did not return any new records.');
+    }
+
+    if (page.length < pageSize) break;
+    start += pageSize;
+  }
+
+  return [...recordsById.values()];
 }
 
 export async function fetchDeviceClientMapById(id: number | string): Promise<DeviceClientMapMasterItem> {
@@ -142,6 +168,43 @@ export async function fetchDeviceClientMapById(id: number | string): Promise<Dev
   const raw = unwrapData(response.data);
   if (!raw || Array.isArray(raw)) throw new Error('Device client mapping was not found');
   return toDeviceClientMap(raw);
+}
+
+export async function fetchDeviceClientMapAssignedDeviceIds(): Promise<Set<string>> {
+  const records = await fetchDeviceClientMapRecords();
+  const assignedDeviceIds = new Set<string>();
+  const recordsNeedingDetails: DeviceClientMapMasterItem[] = [];
+
+  const addDeviceIds = (record: DeviceClientMapMasterItem) => {
+    const ids = [
+      ...(record.deviceInfoIds ?? []),
+      ...(record.deviceDetails ?? []).map((device) => device.id),
+    ];
+    ids.forEach((id) => assignedDeviceIds.add(String(id)));
+    return ids.length;
+  };
+
+  for (const record of records) {
+    if (record.status === 1) continue;
+
+    const deviceCount = addDeviceIds(record);
+    if (record.deviceCount > deviceCount && record.deviceCount > 0) {
+      recordsNeedingDetails.push(record);
+    }
+  }
+
+  const detailedRecords = await Promise.all(
+    recordsNeedingDetails.map((record) => fetchDeviceClientMapById(record.id)),
+  );
+
+  detailedRecords.forEach((record) => {
+    const deviceCount = addDeviceIds(record);
+    if (record.deviceCount > deviceCount && record.deviceCount > 0) {
+      throw new Error(`Could not verify every device assigned in mapping ${record.id}.`);
+    }
+  });
+
+  return assignedDeviceIds;
 }
 
 export async function saveDeviceClientMap(
